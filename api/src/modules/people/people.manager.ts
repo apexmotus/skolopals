@@ -100,6 +100,13 @@ export class PeopleManager {
       throw new ForbiddenException('Only super admins can create admin users.');
     }
 
+    if (dto.role === 'learner') {
+      throw new BusinessRuleException(
+        'LEARNER_LOGIN_FROM_STUDENT_ID',
+        "A learner's login is set up by their parent from the learner's Student ID, not here.",
+      );
+    }
+
     if (!this.supabaseAdminAuth) {
       throw new Error('SupabaseAdminAuthService is not configured.');
     }
@@ -130,10 +137,18 @@ export class PeopleManager {
     userId: string,
     dto: UpdateUserDto,
   ): Promise<UserSummaryDto> {
-    await this.requireManageableUser(actor, userId);
+    const target = await this.requireManageableUser(actor, userId);
 
     if (dto.roles.includes('admin') && !actor.roles.includes('superadmin')) {
       throw new ForbiddenException('Only super admins can grant the admin role.');
+    }
+    // The learner role belongs to a learner's own login (PUT /learners/:id/login), linked to that
+    // learner; it is never granted to, or taken from, an account here.
+    if (dto.roles.includes('learner') !== target.roles.includes('learner')) {
+      throw new BusinessRuleException(
+        'LEARNER_ROLE_FIXED',
+        "The learner role can't be added or removed here. A learner's login is managed by their parent.",
+      );
     }
     const row = await this.repo.updateUserForAdmin({
       userId,

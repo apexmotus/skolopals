@@ -6,6 +6,7 @@ import { AppConfigModule } from './config/config.module.js';
 import { AptitudeModule } from './modules/aptitude/aptitude.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
 import { LearnerDocumentsModule } from './modules/learner-documents/learner-documents.module.js';
+import { LearnerLoginsModule } from './modules/learner-logins/learner-logins.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { AssessmentModule } from './modules/assessment/assessment.module.js';
 import { AttendanceModule } from './modules/attendance/attendance.module.js';
@@ -75,6 +76,7 @@ import { UploadsModule } from './modules/uploads/uploads.module.js';
     AptitudeModule,
     LearnerDocumentsModule,
     PaymentsModule,
+    LearnerLoginsModule,
     JobsModule,
     TimetableModule,
     AttendanceModule,

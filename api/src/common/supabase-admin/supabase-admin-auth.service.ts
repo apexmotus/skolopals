@@ -63,6 +63,48 @@ export class SupabaseAdminAuthService {
     return { userId: data.user.id };
   }
 
+  /**
+   * A learner's login: a synthetic, never-mailed address and the password the parent chose.
+   * `app_metadata.learner_id` (settable only with the service role) is what makes
+   * `private.handle_new_user` create a learner, not a parent, and link it in the same transaction;
+   * it refuses a learner without a Student ID or with a login already.
+   */
+  async createLearnerUser(params: {
+    email: string;
+    password: string;
+    learnerId: string;
+  }): Promise<{ userId: string }> {
+    const { data, error } = await this.client.auth.admin.createUser({
+      email: params.email,
+      password: params.password,
+      email_confirm: true,
+      app_metadata: { learner_id: params.learnerId },
+    });
+    if (error) {
+      throw new BusinessRuleException(
+        'LEARNER_LOGIN_FAILED',
+        /already|registered|exists/i.test(error.message)
+          ? 'This learner already has a login.'
+          : 'Could not create the login. Please try again.',
+      );
+    }
+    return { userId: data.user.id };
+  }
+
+  /** A new password, and the account switched back on if it was off. */
+  async setPassword(userId: string, password: string): Promise<void> {
+    const { error } = await this.client.auth.admin.updateUserById(userId, {
+      password,
+      ban_duration: 'none',
+    });
+    if (error) {
+      throw new BusinessRuleException(
+        'USER_UPDATE_FAILED',
+        error.message || 'Could not change the password.',
+      );
+    }
+  }
+
   /** Deactivation is an auth ban: sign-in and token refresh stop working, data is untouched. */
   async setUserActive(userId: string, active: boolean): Promise<void> {
     const { error } = await this.client.auth.admin.updateUserById(userId, {

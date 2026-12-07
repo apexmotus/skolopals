@@ -9,7 +9,10 @@ import type { AppRole } from "@skolopals/shared/database.types";
 
 export type AuthState = { error?: string; message?: string; email?: string };
 
-const CLIENT_ROLES: AppRole[] = ["tutor", "parent", "learner"];
+const CLIENT_ROLES: AppRole[] = ["tutor", "parent"];
+
+/** Learners have their own app (apps/learner); a learner-only account is pointed there. */
+const LEARNER_SITE = process.env.NEXT_PUBLIC_LEARNER_SITE_URL ?? "the learner site";
 
 function safeNext(next: FormDataEntryValue | null) {
   const value = typeof next === "string" ? next : "";
@@ -43,6 +46,10 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   if (roles.includes("admin") && !hasClientRole) {
     await supabase.auth.signOut();
     return { error: "Administrator accounts must sign in via the Admin Portal.", email };
+  }
+  if (roles.includes("learner") && !hasClientRole) {
+    await supabase.auth.signOut();
+    return { error: `Learners sign in with their Student ID at ${LEARNER_SITE}.`, email };
   }
 
   redirect(safeNext(formData.get("next")) ?? clientHomeFor(roles));

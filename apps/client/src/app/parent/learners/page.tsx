@@ -22,9 +22,10 @@ export default async function LearnersPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle>{l.full_name}</CardTitle>
                 <ButtonLink href={`/parent/learners/${l.id}`} variant="secondary">
-                  Edit details
+                  Details and login
                 </ButtonLink>
               </div>
+              {l.student_number ? <DetailRow label="Student ID" value={l.student_number} /> : null}
               <DetailRow label="Grade" value={l.grades?.name ?? l.grade_code} />
               <DetailRow label="Age" value={`${age(l.date_of_birth)} years`} />
               <DetailRow label="School" value={l.school_name || "Not recorded"} />

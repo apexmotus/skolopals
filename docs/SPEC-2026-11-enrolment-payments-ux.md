@@ -574,8 +574,10 @@ Worked example: application accepted on **21 Nov 2026**, package R450/month. Nov
 - `learners.student_number text unique`, format **`SK26-0042`** (`SK` + 2-digit year + 4-digit sequence,
   resetting yearly). Allocated under a row lock in `student_number_sequences`, the same pattern as
   `invoice_sequences`. Login accepts it with or without the hyphen, case-insensitive.
-- Issued inside `verify_payment_submission` when the verified invoice is the learner's registration
-  invoice. "Successfully registered" = registration paid and verified. Never reissued or reused.
+- Issued when the learner first becomes active (a trigger on `learners.status`), which only happens once
+  the registration invoice is paid and verified. "Successfully registered" = registration paid and
+  verified. Never reissued, reused or changed. *(Built: a trigger rather than a line in
+  `verify_payment_submission`, so the admin's activation retry is covered too.)*
 
 ### 6.2 Login account
 
@@ -586,19 +588,27 @@ Worked example: application accepted on **21 Nov 2026**, package R450/month. Nov
 > shows a "Create Thandi's login" prompt instead.
 
 - Supabase Auth needs an email, so the API creates the learner's auth user with a **synthetic,
-  non-deliverable email** `sk26-0042@learners.skolopals.co.za` (a subdomain the centre controls, with no MX
-  record), `email_confirm: true` so no mail is sent, role `learner`, and links `learners.profile_id`.
-- This runs **after** the DB transaction commits (Auth is outside Postgres), so it is idempotent and
-  retriable. `learners.login_status` is derived: no profile → "Login pending"; admin sees **Retry**.
-- **Password**: the **parent sets it** in the verified screen of the payment dialog ("Choose a password
-  for Thandi"; for Grade R–3 this screen shows "Create a login for Thandi?" with the toggle off), and can
-  reset it any time from the parent portal. No generated password is ever shown or
-  stored. Admin can also trigger a reset that the parent completes.
-- Login form (client): the label becomes "Email or Student ID". The server action maps a Student ID
-  pattern to the synthetic email before `signInWithPassword`. The same error message is used for unknown
-  ID and wrong password. Rate limit 5 attempts / 15 min per ID (Redis guard pattern from `ThrottleGuard`).
-- A learner role lands on `/learner` (portal already exists). Learners cannot change their own name, see
-  billing, or see other children.
+  non-deliverable email** `sk26-0042@id.skolopalsedu.co.za` (a subdomain the centre controls, with a null
+  MX record), `email_confirm: true` so no mail is sent. *(Revised 2026-12-03: the domain moved from
+  `learners.skolopals.co.za`, because `learners.skolopalsedu.co.za` is now the learner app's web address.)*
+- The account is created **when the parent sets the password**, not at verification, with
+  `app_metadata.learner_id` (settable only with the service role). `private.handle_new_user` then makes it a
+  `learner` (not a parent) and sets `learners.profile_id` in the same transaction, so there is no
+  "Login pending / Retry" state. A login status is derived: not set up / on / off (an auth ban).
+- **Password**: the **parent sets it** on the learner's page in the parent portal (*My learners → Details
+  and login*), and can reset it or switch the login off any time. From Grade 4 the card invites the parent
+  to create a login; for Grade R–3 it stays behind a "Create a login" button. No generated password is
+  ever shown or stored. *(The payment dialog's verified step was not used: verification happens later, on
+  the admin's side, after the parent has closed the dialog.)*
+- **Learner app (revised 2026-12-03):** learners sign in on their own app, `apps/learner`, at
+  **learners.skolopalsedu.co.za**, with their **Student ID or an email**. The server action maps a
+  Student ID to the synthetic email before `signInWithPassword`. The same error message is used for an
+  unknown ID, a wrong password and a switched-off login. Rate limit 5 attempts / 15 min per ID
+  (`POST /learner-sign-in/attempts`, counted in Redis). `/learner` on the client app redirects there, and a
+  learner-only account signing in on the client app is pointed there.
+- Learner accounts are never created from the admin Users page any more; the learner role can't be
+  added to or removed from an account there.
+- Learners cannot change their own name, see billing, or see other children.
 - The Student ID is shown on the parent's learner page, the admin learner list and detail, statements,
   and as a printable "login card" (ID + login URL, no password).
 
@@ -846,8 +856,20 @@ Legend: `[x]` done and verified · `[~]` in progress · `[ ]` not started. Updat
 - **Vercel Cron needs `CRON_SECRET`** set on the API project; without it the job endpoints refuse every call (fail closed).
 - **UAT**: the October history is kept under the old rules (see `docs/UAT-TEST-DATA.md`).
 
-### Phase F — Student ID + login
-- [ ] Not started
+### Phase F — Student ID + login (built 2026-12-03, not yet deployed)
+- [x] F1 `20261203000001_student_ids.sql`: `learners.student_number` (SKyy-nnnn, yearly sequence), issued by
+      trigger on first activation, backfilled for learners already active; login columns guarded from
+      guardians' REST writes; `handle_new_user` makes an `app_metadata.learner_id` account a linked learner;
+      `private.learner_login` for the parent card. `db/scripts/test-student-ids.sh` (27 checks)
+- [x] F2 API `learner-logins` module: `GET/PUT/DELETE /learners/:id/login`, `POST /learner-sign-in/attempts`
+      (5 per 15 min per ID). Users page can no longer create learner accounts; `P0002` now maps to 404
+- [x] F3 New app `apps/learner` (port 3003): Student ID or email sign-in, the six learner pages and its own
+      online-class join page, moved out of `apps/client`; `/learner/*` on the client redirects there
+- [x] F4 Parent portal: Student ID on *My learners*; **Learner login** card (create / reset / switch off)
+      and a printable login card (ID + address, never the password)
+- [x] F5 `deploy.yml` learner steps (skipped until `VERCEL_PROJECT_ID_LEARNER` exists); `docs/DEPLOY.md`
+      setup steps (Vercel project, env, domain, null MX on `id.skolopalsedu.co.za`)
+- [ ] F6 Admin: Student ID and login status on the learner list/detail (comes with Phase G)
 
 ### Phase G — Admin learners list/detail
 - [ ] Not started

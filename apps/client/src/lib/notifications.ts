@@ -4,7 +4,7 @@ import { createClient } from "@skolopals/shared/supabase/server";
 import { firstName, money, shortDate } from "@skolopals/shared/format";
 import { getAccount, getApplications } from "@/lib/parent";
 
-export type Portal = "parent" | "learner" | "tutor";
+export type Portal = "parent" | "tutor";
 
 /** Something that needs the person, and the page where they deal with it. */
 export type AttentionItem = { id: string; title: string; detail: string; href: string; at: string | null };

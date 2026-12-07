@@ -44,17 +44,12 @@ describe("admin and superadmin role hierarchy", () => {
     assert.equal(isSuperAdminRole(["tutor"]), false);
   });
 
-  it("restricts regular admins to tutor, parent, and learner roles (hides admin)", () => {
-    assert.deepEqual(assignableRolesFor(["admin"]), ["tutor", "parent", "learner"]);
+  it("restricts regular admins to tutor and parent roles (hides admin, never learner)", () => {
+    assert.deepEqual(assignableRolesFor(["admin"]), ["tutor", "parent"]);
   });
 
-  it("allows superadmins to assign tutor, parent, learner, and admin (never superadmin)", () => {
-    assert.deepEqual(assignableRolesFor(["superadmin"]), [
-      "tutor",
-      "parent",
-      "learner",
-      "admin",
-    ]);
+  it("allows superadmins to assign tutor, parent, and admin (never superadmin or learner)", () => {
+    assert.deepEqual(assignableRolesFor(["superadmin"]), ["tutor", "parent", "admin"]);
   });
 
   it("returns no assignable roles for non-admin users", () => {

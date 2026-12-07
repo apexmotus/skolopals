@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Paths that need a signed-in user. Role checks happen in each workspace layout.
-const PROTECTED = ["/parent", "/learner", "/tutor"];
+const PROTECTED = ["/parent", "/tutor"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

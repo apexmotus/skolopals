@@ -75,6 +75,13 @@ export function UserRowActions({ user, assignable, isSelf, canManage }: Props) {
       ) : (
         <fieldset className="flex flex-wrap gap-x-3 gap-y-1">
           <legend className="text-[11px] text-muted">Roles</legend>
+          {/* A learner's own login keeps its role; it is never added or removed here. */}
+          {user.roles.includes("learner") ? (
+            <>
+              <input type="hidden" name="roles" value="learner" />
+              <span className="text-[13px] text-muted">Learner (managed by their parent)</span>
+            </>
+          ) : null}
           {assignable.map((role) => (
             <label key={role} className="flex items-center gap-1 text-[13px]">
               <input type="checkbox" name="roles" value={role} defaultChecked={user.roles.includes(role)} />

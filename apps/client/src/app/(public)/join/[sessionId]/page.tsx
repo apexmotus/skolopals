@@ -26,7 +26,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[sessionId]"
     .eq("id", sessionId)
     .maybeSingle();
 
-  // RLS shows a parent their own children's placements and a learner their own.
+  // RLS shows a parent their own children's placements. Learners join from apps/learner.
   const { data: placed } = classSession
     ? await supabase
         .from("class_enrolments")
@@ -41,7 +41,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[sessionId]"
       <Shell>
         <EmptyState
           title="This class isn’t one of yours"
-          description="Open the join link from your timetable, signed in as the learner’s parent or the learner."
+          description="Open the join link from your timetable, signed in as the learner’s parent. Learners join from the learner site."
         />
       </Shell>
     );

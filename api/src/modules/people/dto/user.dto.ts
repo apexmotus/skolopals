@@ -20,6 +20,10 @@ export const INVITABLE_ROLES: readonly InvitableRole[] = [
   'admin',
 ] as const;
 
+/** Learner logins are made only from a Student ID (`PUT /learners/:id/login`), so the account is
+ * always linked to its learner. Existing learner accounts can still be edited. */
+export const CREATABLE_ROLES: readonly InvitableRole[] = ['parent', 'tutor', 'admin'] as const;
+
 export class CreateUserDto {
   @ApiProperty({ example: 'Thabo' })
   @IsString()
@@ -38,8 +42,8 @@ export class CreateUserDto {
   @MaxLength(255)
   email!: string;
 
-  @ApiProperty({ enum: INVITABLE_ROLES })
-  @IsIn(INVITABLE_ROLES)
+  @ApiProperty({ enum: CREATABLE_ROLES })
+  @IsIn(CREATABLE_ROLES)
   role!: InvitableRole;
 }
 

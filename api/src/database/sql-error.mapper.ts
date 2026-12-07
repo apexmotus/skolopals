@@ -5,6 +5,7 @@ import {
   GatewayTimeoutException,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { DatabaseError } from 'pg';
@@ -66,6 +67,12 @@ export class SqlErrorMapper {
             ERROR_CODES.BUSINESS_RULE_VIOLATION,
             err.message,
           );
+
+        case 'P0002': // no_data_found — a function's "not found" (it hides what the caller may not see)
+          return new NotFoundException({
+            code: ERROR_CODES.NOT_FOUND,
+            message: err.message,
+          });
 
         case '23502': // not_null_violation
         case '22P02': // invalid_text_representation

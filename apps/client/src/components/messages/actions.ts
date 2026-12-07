@@ -39,7 +39,6 @@ export async function startThread(_prev: MessageState, formData: FormData): Prom
 
   revalidatePath("/parent/messages");
   revalidatePath("/tutor/messages");
-  revalidatePath("/learner/messages");
   return { ok: true };
 }
 
@@ -58,7 +57,6 @@ export async function replyToThread(_prev: MessageState, formData: FormData): Pr
 
   revalidatePath("/parent/messages");
   revalidatePath("/tutor/messages");
-  revalidatePath("/learner/messages");
   return { ok: true };
 }
 

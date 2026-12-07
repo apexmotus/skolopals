@@ -12,7 +12,8 @@
     "./format": "./src/format.ts",
     "./reference": "./src/reference.ts",
     "./learner-edit": "./src/learner-edit.ts",
-    "./door": "./src/door.ts"
+    "./door": "./src/door.ts",
+    "./student-id": "./src/student-id.ts"
   },
   "scripts": {
     "lint": "eslint src/",

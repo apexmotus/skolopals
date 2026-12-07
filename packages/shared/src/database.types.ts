@@ -1936,6 +1936,7 @@ export type Database = {
         Row: {
           id: string;
           profile_id: string | null;
+          student_number: string | null;
           full_name: string;
           date_of_birth: string;
           grade_code: string;
@@ -1952,6 +1953,7 @@ export type Database = {
         Insert: {
           id?: string;
           profile_id?: string | null;
+          student_number?: string | null;
           full_name: string;
           date_of_birth: string;
           grade_code: string;
@@ -1968,6 +1970,7 @@ export type Database = {
         Update: {
           id?: string;
           profile_id?: string | null;
+          student_number?: string | null;
           full_name?: string;
           date_of_birth?: string;
           grade_code?: string;

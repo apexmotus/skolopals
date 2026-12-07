@@ -17,8 +17,9 @@ Three Vercel projects, deployed together at each stage (`apps/client` and `apps/
 | `api/` | `skolopals` (`prj_d7V9POqjquXw80EpgQ0TQmM49hjZ`) | `VERCEL_PROJECT_ID_API` | NestJS | `api` |
 | `apps/client` | `skolopals-web` (`prj_CmFk21z8Al7H2KMmdz55BDdQBixz`) | `VERCEL_PROJECT_ID_WEB` | Next.js | `apps/client` |
 | `apps/admin` | `skolopals-admin` | `VERCEL_PROJECT_ID_ADMIN` | Next.js | `apps/admin` |
+| `apps/learner` | `skolopals-learner` (**to create**) | `VERCEL_PROJECT_ID_LEARNER` | Next.js | `apps/learner` |
 
-> **Monorepo Vercel CLI rule:** For `apps/client` and `apps/admin` (which import `@skolopals/ui` and
+> **Monorepo Vercel CLI rule:** For `apps/client`, `apps/admin` and `apps/learner` (which import `@skolopals/ui` and
 > `@skolopals/shared` from `../../packages/*`), `vercel pull`, `vercel build`, and `vercel deploy --prebuilt`
 > are executed from the **repository root** with `VERCEL_PROJECT_ID` set in the environment (do not
 > pass `--cwd apps/client` or `--cwd apps/admin`, as the project's Root Directory is already configured
@@ -31,14 +32,38 @@ Three Vercel projects, deployed together at each stage (`apps/client` and `apps/
 
 ## Aliases
 
-| Stage | api | client (`apps/client`) | admin (`apps/admin`) |
-|---|---|---|---|
-| dev | `skolopals-api-dev.vercel.app` | `skolopals-web-dev.vercel.app` | `skolopals-admin-dev.vercel.app` |
-| uat | `skolopals-api-uat.vercel.app` | `skolopals-web-uat.vercel.app` | `skolopals-admin-uat.vercel.app` |
-| production | `skolopals-api.vercel.app` (+ existing `skolopals-omega.vercel.app`) | `skolopals-web.vercel.app` | `skolopals-admin.vercel.app` |
+| Stage | api | client (`apps/client`) | admin (`apps/admin`) | learner (`apps/learner`) |
+|---|---|---|---|---|
+| dev | `skolopals-api-dev.vercel.app` | `skolopals-web-dev.vercel.app` | `skolopals-admin-dev.vercel.app` | `skolopals-learner-dev.vercel.app` |
+| uat | `skolopals-api-uat.vercel.app` | `skolopals-web-uat.vercel.app` | `skolopals-admin-uat.vercel.app` | `skolopals-learner-uat.vercel.app` |
+| production | `skolopals-api.vercel.app` (+ existing `skolopals-omega.vercel.app`) | `skolopals-web.vercel.app` | `skolopals-admin.vercel.app` | `learners.skolopalsedu.co.za` (+ `skolopals-learner.vercel.app`) |
+
+### Setting up the learner app (`apps/learner`, once)
+
+The learner portal is its own app, like admin. Every `deploy.yml` step for it is skipped until
+`VERCEL_PROJECT_ID_LEARNER` is set, so it can be merged before the project exists.
+
+1. **Vercel:** create project `skolopals-learner` in team `apex-motus`, framework Next.js, root
+   directory `apps/learner`, region `lhr1` (from its `vercel.json`). Add the GitHub repo secret
+   `VERCEL_PROJECT_ID_LEARNER`.
+2. **Vercel env on `skolopals-learner`** (preview and production): `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (same as `skolopals-web`), `NEXT_PUBLIC_SITE_URL`
+   (`https://learners.skolopalsedu.co.za` in production, the `-dev` alias in preview) and
+   `NEXT_PUBLIC_CLIENT_SITE_URL` (the client app's URL for that stage). UAT values come from the
+   workflow, like the other apps.
+3. **Vercel env on `skolopals-web`:** `NEXT_PUBLIC_LEARNER_SITE_URL` (production
+   `https://learners.skolopalsedu.co.za`, preview `https://skolopals-learner-dev.vercel.app`).
+   It drives the `/learner/*` redirect, the "learners sign in at…" message and the parents' login cards.
+4. **Domain:** add `learners.skolopalsedu.co.za` to the `skolopals-learner` project, then at GoDaddy
+   a `CNAME learners → cname.vercel-dns.com` (Vercel shows the exact record).
+5. **Login addresses (GoDaddy DNS):** learner accounts use never-mailed addresses on
+   `id.skolopalsedu.co.za`. Publish a **null MX** so mail servers refuse them outright:
+   `MX id.skolopalsedu.co.za → "." priority 0`, and `TXT id.skolopalsedu.co.za "v=spf1 -all"`.
+   Nothing else lives on that name.
+6. **CORS:** add the learner origins to the `CORS_ORIGINS` repo variable (defensive only, as below).
 
 **UAT is its own build on its own database.** UAT uses a separate Supabase project,
-`dhmjzshlznhqohvkdcpz`, so `deploy-uat` rebuilds all three apps from the same commit as dev. It
+`dhmjzshlznhqohvkdcpz`, so `deploy-uat` rebuilds every app from the same commit as dev. It
 overrides the Vercel preview env with the values on the `uat` GitHub Environment (below), and then
 aliases the result to the uat hostnames. Before deploying, the job refuses unless `DATABASE_URL`,
 `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` all contain the UAT project ref. After deploying, it
@@ -87,7 +112,7 @@ these. GitHub owns everything that *does* vary per stage:
 | `API_URL` | GitHub environment variable (`dev`, `production`) | `https://skolopals-api-dev.vercel.app/api/v1` | `https://skolopals-api.vercel.app/api/v1` | `apps/client` and `apps/admin` servers, injected via `vercel deploy --env` |
 | `CORS_ORIGINS` | GitHub repo variable (shared) | `https://skolopals-web.vercel.app,https://skolopals-web-dev.vercel.app,https://skolopals-web-uat.vercel.app,https://skolopals-admin.vercel.app,https://skolopals-admin-dev.vercel.app,https://skolopals-admin-uat.vercel.app` | same | `api/`'s server, injected via `vercel deploy --env` — defensive only; web→api traffic is server-to-server, not browser-enforced CORS |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | GitHub repo variables | — | — | CI build only (`ci.yml`); the real deployed values live on the `skolopals-web` and `skolopals-admin` Vercel projects |
-| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `VERCEL_PROJECT_ID_WEB`, `VERCEL_PROJECT_ID_ADMIN` | GitHub repo secrets | — | — | every job in `deploy.yml`, to drive the Vercel CLI non-interactively (`VERCEL_PROJECT_ID_ADMIN` steps are guarded if the secret is not yet set) |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `VERCEL_PROJECT_ID_WEB`, `VERCEL_PROJECT_ID_ADMIN`, `VERCEL_PROJECT_ID_LEARNER` | GitHub repo secrets | — | — | every job in `deploy.yml`, to drive the Vercel CLI non-interactively (`VERCEL_PROJECT_ID_ADMIN` and `VERCEL_PROJECT_ID_LEARNER` steps are guarded if the secret is not yet set) |
 
 ## Approving a deploy
 

@@ -461,6 +461,20 @@ describe('PeopleManager — inviteUser & role hierarchy', () => {
   });
 });
 
+describe('PeopleManager — learner accounts', () => {
+  it('refuses to create a learner account from the Users page', async () => {
+    const repo = makeRepo({ configureInvitedUser: vi.fn() });
+    const adminAuth = { inviteUserByEmail: vi.fn() } as unknown as SupabaseAdminAuthService;
+    const manager = new PeopleManager(repo, adminAuth);
+    const admin: AuthUser = { id: 'admin-1', roles: ['admin'], claims: { sub: 'admin-1', email: 'admin@test' } };
+
+    await expect(
+      manager.inviteUser(admin, { firstName: 'Thabo', lastName: 'Mokoena', email: 'thabo@example.com', role: 'learner' }),
+    ).rejects.toBeInstanceOf(BusinessRuleException);
+    expect(adminAuth.inviteUserByEmail).not.toHaveBeenCalled();
+  });
+});
+
 describe('PeopleManager — updateUser & setUserActive', () => {
   const superadmin: AuthUser = {
     id: 'superadmin-1',
@@ -501,6 +515,23 @@ describe('PeopleManager — updateUser & setUserActive', () => {
       roles: ['tutor'],
     });
     expect(result.roles).toEqual(['tutor']);
+  });
+
+  it('never adds or removes the learner role, but keeps it on a learner login', async () => {
+    const updateUserForAdmin = vi.fn().mockResolvedValue(row('u1', ['learner']));
+    const parent = makeRepo({ getUserForAdmin: vi.fn().mockResolvedValue(row('u1', ['parent'])), updateUserForAdmin });
+    await expect(
+      new PeopleManager(parent).updateUser(admin, 'u1', { ...edit, roles: ['parent', 'learner'] }),
+    ).rejects.toBeInstanceOf(BusinessRuleException);
+
+    const learner = makeRepo({ getUserForAdmin: vi.fn().mockResolvedValue(row('u1', ['learner'])), updateUserForAdmin });
+    await expect(
+      new PeopleManager(learner).updateUser(admin, 'u1', { ...edit, roles: ['tutor'] }),
+    ).rejects.toBeInstanceOf(BusinessRuleException);
+    expect(updateUserForAdmin).not.toHaveBeenCalled();
+
+    await new PeopleManager(learner).updateUser(admin, 'u1', { ...edit, roles: ['learner'] });
+    expect(updateUserForAdmin).toHaveBeenCalledOnce();
   });
 
   it('forbids an admin editing another admin', async () => {

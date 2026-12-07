@@ -18,13 +18,17 @@ create table if not exists auth.users (
   id                 uuid primary key default gen_random_uuid(),
   email              text unique,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
+  raw_app_meta_data  jsonb not null default '{}'::jsonb,
   created_at         timestamptz not null default now(),
-  banned_until       timestamptz
+  banned_until       timestamptz,
+  last_sign_in_at    timestamptz
 );
 
 -- Columns Supabase has that later migrations read; added for databases built
 -- before they were in the table above.
 alter table auth.users add column if not exists banned_until timestamptz;
+alter table auth.users add column if not exists raw_app_meta_data jsonb not null default '{}'::jsonb;
+alter table auth.users add column if not exists last_sign_in_at timestamptz;
 
 -- auth helpers -------------------------------------------------------------
 -- Bodies copied from Supabase so local RLS behaves identically. They read the

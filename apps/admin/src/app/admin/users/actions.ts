@@ -41,7 +41,8 @@ export async function updateUser(_prev: UserActionState, formData: FormData): Pr
   const roles = formData.getAll("roles").map(String) as InvitableUserRole[];
 
   if (!firstName || !lastName) return { error: "Enter the person’s first name and last name." };
-  const allowed = assignableRolesFor(session.roles);
+  // "learner" only ever arrives as the kept role of a learner's own login; the API refuses any change to it.
+  const allowed: InvitableUserRole[] = [...assignableRolesFor(session.roles), "learner"];
   if (roles.some((role) => !allowed.includes(role))) return { error: "You can’t assign one of those roles." };
 
   try {

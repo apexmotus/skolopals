@@ -23,15 +23,17 @@ export function isAdminRole(roles: readonly (AppRole | string)[]): boolean {
 
 /**
  * Roles that a caller on the Admin dashboard is permitted to assign when adding a new user.
- * - Regular admins: tutor, parent, learner (never sees or assigns "admin" or "superadmin").
- * - Super admins: tutor, parent, learner, admin (never assigns "superadmin").
+ * - Regular admins: tutor, parent (never sees or assigns "admin" or "superadmin").
+ * - Super admins: tutor, parent, admin (never assigns "superadmin").
+ * Never "learner": a learner's login is set up by their parent from the Student ID, so it is
+ * always linked to its learner. An existing learner account keeps its role (see the edit form).
  */
 export function assignableRolesFor(roles: readonly (AppRole | string)[]): InvitableUserRole[] {
   if (isSuperAdminRole(roles)) {
-    return ["tutor", "parent", "learner", "admin"];
+    return ["tutor", "parent", "admin"];
   }
   if (isAdminRole(roles)) {
-    return ["tutor", "parent", "learner"];
+    return ["tutor", "parent"];
   }
   return [];
 }

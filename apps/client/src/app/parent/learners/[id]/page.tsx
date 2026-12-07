@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardTitle, DetailRow, PageHeading } from "@skolopals/ui/ui";
-import { api } from "@skolopals/shared/api";
+import { api, ApiError } from "@skolopals/shared/api";
 import { createClient } from "@skolopals/shared/supabase/server";
 import { LearnerEditor } from "@skolopals/ui/learner-edit";
 import { getLearnerForEdit, splitName } from "@skolopals/shared/learner-edit";
@@ -12,7 +12,9 @@ import {
   removeEmergencyContact,
   setLeaveAlone,
   updateLearner,
+  type LearnerLogin,
 } from "../actions";
+import { LearnerLoginCard } from "./learner-login-card";
 
 export const metadata = { title: "Edit learner" };
 
@@ -43,12 +45,18 @@ export default async function ParentLearnerPage({ params }: PageProps<"/parent/l
         .catch(() => null)
     : null;
 
+  const login = await api.get<LearnerLogin>(`/learners/${id}/login`).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status < 500) return null;
+    throw error;
+  });
+
   return (
     <>
       <Link href="/parent/learners" className="w-fit text-[12px] text-accent underline-offset-2 hover:underline">
         ← My learners
       </Link>
       <PageHeading title={learner.full_name} description="Keep your child’s details and safety contacts up to date." />
+      {login ? <LearnerLoginCard login={login} learnerSite={process.env.NEXT_PUBLIC_LEARNER_SITE_URL ?? ""} /> : null}
       {aptitude ? (
         <Card>
           <CardTitle>Aptitude test</CardTitle>
