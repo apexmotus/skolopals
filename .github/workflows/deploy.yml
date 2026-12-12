@@ -248,8 +248,10 @@ jobs:
             "${jwt[@]}")
           vercel alias set "$url" skolopals-api-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          # Until skolopalsedu.co.za is in this team and the DNS record exists, warn rather than fail.
           vercel alias set "$url" api-uat.skolopalsedu.co.za \
-            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}" \
+            || echo "::warning::Could not alias api-uat.skolopalsedu.co.za. See docs/DEPLOY.md (UAT addresses)."
 
       # NEXT_PUBLIC_* are inlined at build time, so they must be in the env file
       # `vercel build` reads, replacing the preview values `vercel pull` wrote.
@@ -282,8 +284,10 @@ jobs:
             --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
           vercel alias set "$url" skolopals-web-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          # Until skolopalsedu.co.za is in this team and the DNS record exists, warn rather than fail.
           vercel alias set "$url" uat.skolopalsedu.co.za \
-            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}" \
+            || echo "::warning::Could not alias uat.skolopalsedu.co.za. See docs/DEPLOY.md (UAT addresses)."
 
       - name: Deploy admin web (uat)
         id: deploy-admin
@@ -313,8 +317,10 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-admin-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          # Until skolopalsedu.co.za is in this team and the DNS record exists, warn rather than fail.
           vercel alias set "$url" admin-uat.skolopalsedu.co.za \
-            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}" \
+            || echo "::warning::Could not alias admin-uat.skolopalsedu.co.za. See docs/DEPLOY.md (UAT addresses)."
 
       - name: Deploy learner web (uat)
         id: deploy-learner
@@ -346,8 +352,10 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-learner-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          # Until skolopalsedu.co.za is in this team and the DNS record exists, warn rather than fail.
           vercel alias set "$url" learners-uat.skolopalsedu.co.za \
-            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}" \
+            || echo "::warning::Could not alias learners-uat.skolopalsedu.co.za. See docs/DEPLOY.md (UAT addresses)."
 
       - name: Deploy tutor web (uat)
         id: deploy-tutor
@@ -379,8 +387,10 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-tutor-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          # Until skolopalsedu.co.za is in this team and the DNS record exists, warn rather than fail.
           vercel alias set "$url" tutors-uat.skolopalsedu.co.za \
-            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}" \
+            || echo "::warning::Could not alias tutors-uat.skolopalsedu.co.za. See docs/DEPLOY.md (UAT addresses)."
 
       - name: Smoke test api (uat) — reaches the UAT database and Redis
         run: curl -sf --retry 5 --retry-delay 5 --retry-connrefused https://skolopals-api-uat.vercel.app/api/health/ready
