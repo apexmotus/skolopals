@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { instructionMedia } from "@skolopals/shared/media";
-import { AmountInput, Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
+import { AmountInput, Button, Field, FieldRow, FormMessage, Input, NameInput, PhoneInput, Select } from "@skolopals/ui/ui";
+import { Dialog } from "@skolopals/ui/dialog";
 import {
   addCompetency,
   createTutor,
@@ -21,39 +22,86 @@ function Result({ state }: { state: TutorState }) {
   return null;
 }
 
+/** "Add a tutor" button and the dialog it opens. */
 export function CreateTutorForm() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button type="button" className="w-fit" onClick={() => setOpen(true)}>
+        Add a tutor
+      </Button>
+      {/* Mounted only while open, so each opening starts with an empty form. */}
+      {open ? <CreateTutorDialog onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+function CreateTutorDialog({ onClose }: { onClose: () => void }) {
   const [state, action, pending] = useActionState<TutorState, FormData>(createTutor, {});
   return (
-    <Card>
-      <CardTitle>Add a tutor</CardTitle>
-      <p className="text-[11px] text-muted">
-        For someone you already know: they sign up on the website first, then you add them here. To
-        recruit, open applications under Tutor applications.
-      </p>
-      <form action={action} className="flex flex-col gap-3">
-        <Field label="Their account email" htmlFor="email">
-          <Input id="email" name="email" type="email" placeholder="naledi@example.com" required />
-        </Field>
-        <div className="flex flex-col gap-3 md:flex-row">
-          <Field label="Profile link (optional)" htmlFor="slug">
-            <Input id="slug" name="slug" placeholder="naledi-dube" />
-          </Field>
-          <Field label="Employment" htmlFor="employment_type">
-            <Select id="employment_type" name="employment_type" defaultValue="sessional">
-              <option value="sessional">Sessional</option>
-              <option value="salaried">Salaried</option>
-            </Select>
-          </Field>
+    <Dialog
+      open
+      onClose={onClose}
+      title="Add a tutor"
+      description="For someone the centre already knows. To recruit, open applications under Tutor applications."
+      footer={
+        <div className="flex justify-end gap-3">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
+            {state.ok ? "Done" : "Cancel"}
+          </Button>
+          {state.ok ? null : (
+            <Button type="submit" form="create-tutor" disabled={pending}>
+              {pending ? "Adding…" : "Add tutor"}
+            </Button>
+          )}
         </div>
-        <Field label="Headline" htmlFor="headline">
-          <Input id="headline" name="headline" placeholder="Mathematics and English, Grades 4–9" />
-        </Field>
-        <Result state={state} />
-        <Button type="submit" className="w-fit" disabled={pending}>
-          {pending ? "Adding…" : "Add tutor"}
-        </Button>
-      </form>
-    </Card>
+      }
+    >
+      {state.ok ? (
+        <FormMessage tone="success">{state.ok}</FormMessage>
+      ) : (
+        <form id="create-tutor" action={action} className="flex flex-col gap-4">
+          <FieldRow>
+            <Field label="First name" htmlFor="tutor_first_name">
+              <NameInput id="tutor_first_name" name="first_name" placeholder="Naledi" required />
+            </Field>
+            <Field label="Last name" htmlFor="tutor_last_name">
+              <NameInput id="tutor_last_name" name="last_name" placeholder="Dube" required />
+            </Field>
+          </FieldRow>
+          <FieldRow>
+            <Field label="Email" htmlFor="tutor_email">
+              <Input id="tutor_email" name="email" type="email" maxLength={254} placeholder="naledi@example.com" required />
+            </Field>
+            <Field label="Mobile number (optional)" htmlFor="tutor_phone">
+              <PhoneInput id="tutor_phone" name="phone" />
+            </Field>
+          </FieldRow>
+          <p className="-mt-1 text-[12px] text-muted">
+            We email them a link to choose a password. If they already have a Skolopals account, they’re added
+            straight away.
+          </p>
+          <FieldRow>
+            <Field label="Employment" htmlFor="tutor_employment">
+              <Select id="tutor_employment" name="employment_type" defaultValue="sessional">
+                <option value="sessional">Sessional</option>
+                <option value="salaried">Salaried</option>
+              </Select>
+            </Field>
+            <Field label="Profile link (optional)" htmlFor="tutor_slug">
+              <Input id="tutor_slug" name="slug" pattern={"[a-z0-9\\-]+"} maxLength={60} placeholder="Made from their name" />
+            </Field>
+          </FieldRow>
+          <Field label="Headline (optional)" htmlFor="tutor_headline" hint="Shown on their public profile.">
+            <Input id="tutor_headline" name="headline" maxLength={120} placeholder="Mathematics and English, Grades 4–9" />
+          </Field>
+          {state.error ? <FormMessage>{state.error}</FormMessage> : null}
+        </form>
+      )}
+      <p className="pt-4 text-[12px] text-muted">
+        Next, open their page to add what they teach. They can’t be given a class until you do.
+      </p>
+    </Dialog>
   );
 }
 

@@ -10,11 +10,13 @@ export default async function AdminTutorsPage() {
 
   return (
     <>
-      <PageHeading
-        title="Tutors"
-        description="Centre staff. A tutor must have a competency before they can be given a class."
-      />
-      <CreateTutorForm />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageHeading
+          title="Tutors"
+          description="Centre staff. A tutor must have a competency before they can be given a class."
+        />
+        <CreateTutorForm />
+      </div>
       <DataTable
         rows={tutors}
         rowKey={(t) => t.id}
