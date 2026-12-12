@@ -36,8 +36,26 @@ Three Vercel projects, deployed together at each stage (`apps/client` and `apps/
 | Stage | api | client (`apps/client`) | admin (`apps/admin`) | learner (`apps/learner`) | tutor (`apps/tutor`) |
 |---|---|---|---|---|---|
 | dev | `skolopals-api-dev.vercel.app` | `skolopals-web-dev.vercel.app` | `skolopals-admin-dev.vercel.app` | `skolopals-learner-dev.vercel.app` | `skolopals-tutor-dev.vercel.app` |
-| uat | `skolopals-api-uat.vercel.app` | `skolopals-web-uat.vercel.app` | `skolopals-admin-uat.vercel.app` | `skolopals-learner-uat.vercel.app` | `skolopals-tutor-uat.vercel.app` |
+| uat | `api-uat.skolopalsedu.co.za` (+ `skolopals-api-uat.vercel.app`) | `uat.skolopalsedu.co.za` (+ `skolopals-web-uat.vercel.app`) | `admin-uat.skolopalsedu.co.za` (+ `skolopals-admin-uat.vercel.app`) | `learners-uat.skolopalsedu.co.za` (+ `skolopals-learner-uat.vercel.app`) | `tutors-uat.skolopalsedu.co.za` (+ `skolopals-tutor-uat.vercel.app`) |
 | production | `skolopals-api.vercel.app` (+ existing `skolopals-omega.vercel.app`) | `skolopals-web.vercel.app` | `skolopals-admin.vercel.app` | `learners.skolopalsedu.co.za` (+ `skolopals-learner.vercel.app`) | `tutors.skolopalsedu.co.za` (+ `skolopals-tutor.vercel.app`) |
+
+### UAT addresses on skolopalsedu.co.za (once)
+
+`deploy-uat` aliases each UAT deployment to its `*-uat.skolopalsedu.co.za` name as well as its
+`vercel.app` one, and the apps, their emails and their links use the custom names. Apps still call
+the API on `skolopals-api-uat.vercel.app`, so a DNS problem can't break UAT's back end, and the
+smoke tests keep using the `vercel.app` names.
+
+1. **Vercel:** `skolopalsedu.co.za` must belong to the ApexDev team, or `vercel alias set` refuses
+   the custom names. (It was left in ApexMotus when the projects moved on 7 Dec: Domains →
+   `skolopalsedu.co.za` → Move → ApexDev.)
+2. **GoDaddy DNS**, one `CNAME` each, pointing at `cname.vercel-dns.com`: `uat`, `admin-uat`,
+   `learners-uat`, `tutors-uat`, `api-uat`.
+3. **UAT Supabase → Authentication → URL Configuration:** set Site URL to
+   `https://uat.skolopalsedu.co.za` and add `https://uat.skolopalsedu.co.za/**` (and the other UAT
+   names that send people through `/auth/confirm`) to the redirect URLs, or confirmation, invite and
+   reset links are refused.
+4. **CORS:** add the five names to `CORS_ORIGINS`.
 
 ### Setting up the learner app (`apps/learner`, once)
 

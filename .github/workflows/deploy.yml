@@ -178,11 +178,13 @@ jobs:
       tutor_url: ${{ steps.deploy-tutor.outputs.url }}
     env:
       UAT_SUPABASE_REF: dhmjzshlznhqohvkdcpz
+      # Apps call the API server-to-server, so they keep its vercel.app address: a DNS slip on the
+      # custom name can't take UAT's back end down. People (and emailed links) use the custom names.
       UAT_API_URL: https://skolopals-api-uat.vercel.app/api/v1
-      UAT_WEB_ORIGIN: https://skolopals-web-uat.vercel.app
-      UAT_ADMIN_ORIGIN: https://skolopals-admin-uat.vercel.app
-      UAT_LEARNER_ORIGIN: https://skolopals-learner-uat.vercel.app
-      UAT_TUTOR_ORIGIN: https://skolopals-tutor-uat.vercel.app
+      UAT_WEB_ORIGIN: https://uat.skolopalsedu.co.za
+      UAT_ADMIN_ORIGIN: https://admin-uat.skolopalsedu.co.za
+      UAT_LEARNER_ORIGIN: https://learners-uat.skolopalsedu.co.za
+      UAT_TUTOR_ORIGIN: https://tutors-uat.skolopalsedu.co.za
     steps:
       - name: Guard — UAT config must be set and point at the UAT Supabase project
         env:
@@ -246,6 +248,8 @@ jobs:
             "${jwt[@]}")
           vercel alias set "$url" skolopals-api-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel alias set "$url" api-uat.skolopalsedu.co.za \
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       # NEXT_PUBLIC_* are inlined at build time, so they must be in the env file
       # `vercel build` reads, replacing the preview values `vercel pull` wrote.
@@ -278,6 +282,8 @@ jobs:
             --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
           vercel alias set "$url" skolopals-web-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel alias set "$url" uat.skolopalsedu.co.za \
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy admin web (uat)
         id: deploy-admin
@@ -306,6 +312,8 @@ jobs:
             --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-admin-uat.vercel.app \
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel alias set "$url" admin-uat.skolopalsedu.co.za \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy learner web (uat)
@@ -338,6 +346,8 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-learner-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel alias set "$url" learners-uat.skolopalsedu.co.za \
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy tutor web (uat)
         id: deploy-tutor
@@ -368,6 +378,8 @@ jobs:
             --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-tutor-uat.vercel.app \
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel alias set "$url" tutors-uat.skolopalsedu.co.za \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Smoke test api (uat) — reaches the UAT database and Redis
