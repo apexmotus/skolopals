@@ -22,6 +22,7 @@ jobs:
       web_url: ${{ steps.deploy-web.outputs.url }}
       admin_url: ${{ steps.deploy-admin.outputs.url }}
       learner_url: ${{ steps.deploy-learner.outputs.url }}
+      tutor_url: ${{ steps.deploy-tutor.outputs.url }}
     steps:
       - name: Guard — VERCEL_TOKEN must be set
         run: |
@@ -96,6 +97,21 @@ jobs:
           vercel alias set "$url" skolopals-learner-dev.vercel.app \
             --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
 
+      - name: Deploy tutor web (preview)
+        id: deploy-tutor
+        if: env.VERCEL_PROJECT_ID != ''
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_TUTOR }}
+        run: |
+          rm -rf .vercel
+          vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel build --token="${{ secrets.VERCEL_TOKEN }}"
+          url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}" \
+            --env API_URL="${{ vars.API_URL }}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          vercel alias set "$url" skolopals-tutor-dev.vercel.app \
+            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+
   smoke-dev:
     name: Smoke test (dev)
     needs: deploy-dev
@@ -141,6 +157,16 @@ jobs:
   # URL/key at build time, and the api needs UAT's database at runtime. All UAT
   # values come from the `uat` GitHub Environment and override the Vercel
   # project's preview env for these deployments only. See docs/DEPLOY.md.
+
+      - name: Smoke test tutor web
+        if: needs.deploy-dev.outputs.tutor_url != ''
+        run: pnpm --filter @skolopals/tutor run smoke https://skolopals-tutor-dev.vercel.app
+
+  # UAT has its own Supabase project (dhmjzshlznhqohvkdcpz), so it is a real
+  # build, not an alias of the dev deployment: the web apps inline the Supabase
+  # URL/key at build time, and the api needs UAT's database at runtime. All UAT
+  # values come from the `uat` GitHub Environment and override the Vercel
+  # project's preview env for these deployments only. See docs/DEPLOY.md.
   deploy-uat:
     name: Deploy (uat)
     needs: [deploy-dev, smoke-dev]
@@ -149,12 +175,14 @@ jobs:
     outputs:
       admin_url: ${{ steps.deploy-admin.outputs.url }}
       learner_url: ${{ steps.deploy-learner.outputs.url }}
+      tutor_url: ${{ steps.deploy-tutor.outputs.url }}
     env:
       UAT_SUPABASE_REF: dhmjzshlznhqohvkdcpz
       UAT_API_URL: https://skolopals-api-uat.vercel.app/api/v1
       UAT_WEB_ORIGIN: https://skolopals-web-uat.vercel.app
       UAT_ADMIN_ORIGIN: https://skolopals-admin-uat.vercel.app
       UAT_LEARNER_ORIGIN: https://skolopals-learner-uat.vercel.app
+      UAT_TUTOR_ORIGIN: https://skolopals-tutor-uat.vercel.app
     steps:
       - name: Guard — UAT config must be set and point at the UAT Supabase project
         env:
@@ -230,20 +258,22 @@ jobs:
           rm -rf .vercel
           vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
           envfile=.vercel/.env.preview.local
-          sed -i '/^NEXT_PUBLIC_SUPABASE_URL=/d;/^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/d;/^NEXT_PUBLIC_SITE_URL=/d;/^NEXT_PUBLIC_LEARNER_SITE_URL=/d;/^API_URL=/d' "$envfile"
+          sed -i '/^NEXT_PUBLIC_SUPABASE_URL=/d;/^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/d;/^NEXT_PUBLIC_SITE_URL=/d;/^NEXT_PUBLIC_LEARNER_SITE_URL=/d;/^NEXT_PUBLIC_TUTOR_SITE_URL=/d;/^API_URL=/d' "$envfile"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=\"$NEXT_PUBLIC_SUPABASE_URL\""
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=\"$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY\""
             echo "NEXT_PUBLIC_SITE_URL=\"$UAT_WEB_ORIGIN\""
             echo "NEXT_PUBLIC_LEARNER_SITE_URL=\"$UAT_LEARNER_ORIGIN\""
+            echo "NEXT_PUBLIC_TUTOR_SITE_URL=\"$UAT_TUTOR_ORIGIN\""
             echo "API_URL=\"$UAT_API_URL\""
           } >> "$envfile"
-          NEXT_PUBLIC_SITE_URL="$UAT_WEB_ORIGIN" NEXT_PUBLIC_LEARNER_SITE_URL="$UAT_LEARNER_ORIGIN" API_URL="$UAT_API_URL" \
+          NEXT_PUBLIC_SITE_URL="$UAT_WEB_ORIGIN" NEXT_PUBLIC_LEARNER_SITE_URL="$UAT_LEARNER_ORIGIN" NEXT_PUBLIC_TUTOR_SITE_URL="$UAT_TUTOR_ORIGIN" API_URL="$UAT_API_URL" \
             vercel build --token="${{ secrets.VERCEL_TOKEN }}"
           url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}" \
             --env API_URL="$UAT_API_URL" \
             --env NEXT_PUBLIC_SITE_URL="$UAT_WEB_ORIGIN" \
             --env NEXT_PUBLIC_LEARNER_SITE_URL="$UAT_LEARNER_ORIGIN" \
+            --env NEXT_PUBLIC_TUTOR_SITE_URL="$UAT_TUTOR_ORIGIN" \
             --env NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
             --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
           vercel alias set "$url" skolopals-web-uat.vercel.app \
@@ -309,6 +339,37 @@ jobs:
           vercel alias set "$url" skolopals-learner-uat.vercel.app \
             --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
 
+      - name: Deploy tutor web (uat)
+        id: deploy-tutor
+        if: env.VERCEL_PROJECT_ID != ''
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_TUTOR }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          rm -rf .vercel
+          vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
+          envfile=.vercel/.env.preview.local
+          sed -i '/^NEXT_PUBLIC_SUPABASE_URL=/d;/^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/d;/^NEXT_PUBLIC_SITE_URL=/d;/^NEXT_PUBLIC_CLIENT_SITE_URL=/d;/^API_URL=/d' "$envfile"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=\"$NEXT_PUBLIC_SUPABASE_URL\""
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=\"$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY\""
+            echo "NEXT_PUBLIC_SITE_URL=\"$UAT_TUTOR_ORIGIN\""
+            echo "NEXT_PUBLIC_CLIENT_SITE_URL=\"$UAT_WEB_ORIGIN\""
+            echo "API_URL=\"$UAT_API_URL\""
+          } >> "$envfile"
+          NEXT_PUBLIC_SITE_URL="$UAT_TUTOR_ORIGIN" NEXT_PUBLIC_CLIENT_SITE_URL="$UAT_WEB_ORIGIN" API_URL="$UAT_API_URL" \
+            vercel build --token="${{ secrets.VERCEL_TOKEN }}"
+          url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}" \
+            --env API_URL="$UAT_API_URL" \
+            --env NEXT_PUBLIC_SITE_URL="$UAT_TUTOR_ORIGIN" \
+            --env NEXT_PUBLIC_CLIENT_SITE_URL="$UAT_WEB_ORIGIN" \
+            --env NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
+            --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          vercel alias set "$url" skolopals-tutor-uat.vercel.app \
+            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+
       - name: Smoke test api (uat) — reaches the UAT database and Redis
         run: curl -sf --retry 5 --retry-delay 5 --retry-connrefused https://skolopals-api-uat.vercel.app/api/health/ready
 
@@ -349,6 +410,10 @@ jobs:
       - name: Smoke test learner web
         if: needs.deploy-uat.outputs.learner_url != ''
         run: pnpm --filter @skolopals/learner run smoke https://skolopals-learner-uat.vercel.app
+
+      - name: Smoke test tutor web
+        if: needs.deploy-uat.outputs.tutor_url != ''
+        run: pnpm --filter @skolopals/tutor run smoke https://skolopals-tutor-uat.vercel.app
 
   deploy-prod:
     name: Deploy (production)
@@ -421,4 +486,17 @@ jobs:
           url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}" \
             --env API_URL="${{ vars.API_URL }}")
           vercel alias set "$url" skolopals-learner.vercel.app \
+            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Deploy tutor web (production)
+        if: env.VERCEL_PROJECT_ID != ''
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_TUTOR }}
+        run: |
+          rm -rf .vercel
+          vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+          url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}" \
+            --env API_URL="${{ vars.API_URL }}")
+          vercel alias set "$url" skolopals-tutor.vercel.app \
             --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"

@@ -14,6 +14,8 @@ const CLIENT_ROLES: AppRole[] = ["tutor", "parent"];
 
 /** Learners have their own app (apps/learner); a learner-only account is pointed there. */
 const LEARNER_SITE = process.env.NEXT_PUBLIC_LEARNER_SITE_URL ?? "the learner site";
+/** Tutors have their own app (apps/tutor); a tutor who isn't also a parent is pointed there. */
+const TUTOR_SITE = process.env.NEXT_PUBLIC_TUTOR_SITE_URL;
 
 function safeNext(next: FormDataEntryValue | null) {
   const value = typeof next === "string" ? next : "";
@@ -51,6 +53,11 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   if (roles.includes("learner") && !hasClientRole) {
     await supabase.auth.signOut();
     return { error: `Learners sign in with their Student ID at ${LEARNER_SITE}.`, email };
+  }
+  // A session here would be no use to them: cookies don't cross to the tutor site.
+  if (TUTOR_SITE && roles.includes("tutor") && !roles.includes("parent")) {
+    await supabase.auth.signOut();
+    return { error: `Tutors sign in at ${TUTOR_SITE}.`, email };
   }
 
   redirect(safeNext(formData.get("next")) ?? clientHomeFor(roles));

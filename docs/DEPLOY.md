@@ -18,8 +18,9 @@ Three Vercel projects, deployed together at each stage (`apps/client` and `apps/
 | `apps/client` | `skolopals-web` (`prj_CmFk21z8Al7H2KMmdz55BDdQBixz`) | `VERCEL_PROJECT_ID_WEB` | Next.js | `apps/client` |
 | `apps/admin` | `skolopals-admin` | `VERCEL_PROJECT_ID_ADMIN` | Next.js | `apps/admin` |
 | `apps/learner` | `skolopals-learner` (**to create**) | `VERCEL_PROJECT_ID_LEARNER` | Next.js | `apps/learner` |
+| `apps/tutor` | `skolopals-tutor` (**to create**) | `VERCEL_PROJECT_ID_TUTOR` | Next.js | `apps/tutor` |
 
-> **Monorepo Vercel CLI rule:** For `apps/client`, `apps/admin` and `apps/learner` (which import `@skolopals/ui` and
+> **Monorepo Vercel CLI rule:** For `apps/client`, `apps/admin`, `apps/learner` and `apps/tutor` (which import `@skolopals/ui` and
 > `@skolopals/shared` from `../../packages/*`), `vercel pull`, `vercel build`, and `vercel deploy --prebuilt`
 > are executed from the **repository root** with `VERCEL_PROJECT_ID` set in the environment (do not
 > pass `--cwd apps/client` or `--cwd apps/admin`, as the project's Root Directory is already configured
@@ -32,11 +33,11 @@ Three Vercel projects, deployed together at each stage (`apps/client` and `apps/
 
 ## Aliases
 
-| Stage | api | client (`apps/client`) | admin (`apps/admin`) | learner (`apps/learner`) |
-|---|---|---|---|---|
-| dev | `skolopals-api-dev.vercel.app` | `skolopals-web-dev.vercel.app` | `skolopals-admin-dev.vercel.app` | `skolopals-learner-dev.vercel.app` |
-| uat | `skolopals-api-uat.vercel.app` | `skolopals-web-uat.vercel.app` | `skolopals-admin-uat.vercel.app` | `skolopals-learner-uat.vercel.app` |
-| production | `skolopals-api.vercel.app` (+ existing `skolopals-omega.vercel.app`) | `skolopals-web.vercel.app` | `skolopals-admin.vercel.app` | `learners.skolopalsedu.co.za` (+ `skolopals-learner.vercel.app`) |
+| Stage | api | client (`apps/client`) | admin (`apps/admin`) | learner (`apps/learner`) | tutor (`apps/tutor`) |
+|---|---|---|---|---|---|
+| dev | `skolopals-api-dev.vercel.app` | `skolopals-web-dev.vercel.app` | `skolopals-admin-dev.vercel.app` | `skolopals-learner-dev.vercel.app` | `skolopals-tutor-dev.vercel.app` |
+| uat | `skolopals-api-uat.vercel.app` | `skolopals-web-uat.vercel.app` | `skolopals-admin-uat.vercel.app` | `skolopals-learner-uat.vercel.app` | `skolopals-tutor-uat.vercel.app` |
+| production | `skolopals-api.vercel.app` (+ existing `skolopals-omega.vercel.app`) | `skolopals-web.vercel.app` | `skolopals-admin.vercel.app` | `learners.skolopalsedu.co.za` (+ `skolopals-learner.vercel.app`) | `tutors.skolopalsedu.co.za` (+ `skolopals-tutor.vercel.app`) |
 
 ### Setting up the learner app (`apps/learner`, once)
 
@@ -61,6 +62,31 @@ The learner portal is its own app, like admin. Every `deploy.yml` step for it is
    `MX id.skolopalsedu.co.za → "." priority 0`, and `TXT id.skolopalsedu.co.za "v=spf1 -all"`.
    Nothing else lives on that name.
 6. **CORS:** add the learner origins to the `CORS_ORIGINS` repo variable (defensive only, as below).
+
+### Setting up the tutor app (`apps/tutor`, once)
+
+The tutor portal is its own app, like the learner portal. Every `deploy.yml` step for it is skipped
+until `VERCEL_PROJECT_ID_TUTOR` is set, so it can be merged before the project exists. Tutors sign in
+there with their email; invitations and password resets are still emailed from, and finished on, the
+main site, which then sends tutors on (sessions don't cross sites, so they sign in once more).
+
+1. **Vercel:** create project `skolopals-tutor` in team `apex-motus`, framework Next.js, root
+   directory `apps/tutor`, region `lhr1` (from its `vercel.json`). In **Settings → Git**, leave it
+   disconnected (or keep `git.deploymentEnabled: false` from `vercel.json`): it ships only through
+   this workflow, so it can never run ahead of the API. Add the GitHub repo secret
+   `VERCEL_PROJECT_ID_TUTOR`.
+2. **Vercel env on `skolopals-tutor`** (preview and production): `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (same as `skolopals-web`), `NEXT_PUBLIC_SITE_URL`
+   (`https://tutors.skolopalsedu.co.za` in production, the `-dev` alias in preview) and
+   `NEXT_PUBLIC_CLIENT_SITE_URL` (the client app's URL for that stage). UAT values come from the
+   workflow.
+3. **Vercel env on `skolopals-web`:** `NEXT_PUBLIC_TUTOR_SITE_URL` (production
+   `https://tutors.skolopalsedu.co.za`, preview `https://skolopals-tutor-dev.vercel.app`). It drives
+   the `/tutor/*` redirect and the "tutors sign in at…" message. Until it is set, `/tutor` on the
+   main site is a 404, so set it before the first deploy of this change.
+4. **Domain:** add `tutors.skolopalsedu.co.za` to the `skolopals-tutor` project, then at GoDaddy a
+   `CNAME tutors → cname.vercel-dns.com` (Vercel shows the exact record).
+5. **CORS:** add the tutor origins to the `CORS_ORIGINS` repo variable (defensive only, as below).
 
 **UAT is its own build on its own database.** UAT uses a separate Supabase project,
 `dhmjzshlznhqohvkdcpz`, so `deploy-uat` rebuilds every app from the same commit as dev. It

@@ -96,6 +96,5 @@ export async function uploadPoliceClearance(file: UploadedFile): Promise<TeachSt
     return failure(error);
   }
   revalidatePath("/teach");
-  revalidatePath("/tutor");
   return { ok: "Thank you. The centre has been told your certificate is in." };
 }
