@@ -44,7 +44,7 @@ Three Vercel projects, deployed together at each stage (`apps/client` and `apps/
 The learner portal is its own app, like admin. Every `deploy.yml` step for it is skipped until
 `VERCEL_PROJECT_ID_LEARNER` is set, so it can be merged before the project exists.
 
-1. **Vercel:** create project `skolopals-learner` in team `apex-motus`, framework Next.js, root
+1. **Vercel:** create project `skolopals-learner` in team ApexDev (`apex-dev-3eb17e33`), framework Next.js, root
    directory `apps/learner`, region `lhr1` (from its `vercel.json`). Add the GitHub repo secret
    `VERCEL_PROJECT_ID_LEARNER`.
 2. **Vercel env on `skolopals-learner`** (preview and production): `NEXT_PUBLIC_SUPABASE_URL`,
@@ -70,7 +70,7 @@ until `VERCEL_PROJECT_ID_TUTOR` is set, so it can be merged before the project e
 there with their email; invitations and password resets are still emailed from, and finished on, the
 main site, which then sends tutors on (sessions don't cross sites, so they sign in once more).
 
-1. **Vercel:** create project `skolopals-tutor` in team `apex-motus`, framework Next.js, root
+1. **Vercel:** create project `skolopals-tutor` in team ApexDev (`apex-dev-3eb17e33`), framework Next.js, root
    directory `apps/tutor`, region `lhr1` (from its `vercel.json`). In **Settings → Git**, leave it
    disconnected (or keep `git.deploymentEnabled: false` from `vercel.json`): it ships only through
    this workflow, so it can never run ahead of the API. Add the GitHub repo secret
