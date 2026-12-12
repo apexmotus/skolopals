@@ -50,7 +50,7 @@ jobs:
             --env CORS_ORIGINS="${{ vars.CORS_ORIGINS }}")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-api-dev.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy client web (preview)
         id: deploy-web
@@ -64,7 +64,7 @@ jobs:
             --env API_URL="${{ vars.API_URL }}")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-web-dev.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy admin web (preview)
         id: deploy-admin
@@ -79,7 +79,7 @@ jobs:
             --env API_URL="${{ vars.API_URL }}")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-admin-dev.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy learner web (preview)
         id: deploy-learner
@@ -94,7 +94,7 @@ jobs:
             --env API_URL="${{ vars.API_URL }}")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-learner-dev.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
   smoke-dev:
     name: Smoke test (dev)
@@ -217,7 +217,7 @@ jobs:
             --env CLIENT_SITE_URL="$UAT_WEB_ORIGIN" \
             "${jwt[@]}")
           vercel alias set "$url" skolopals-api-uat.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       # NEXT_PUBLIC_* are inlined at build time, so they must be in the env file
       # `vercel build` reads, replacing the preview values `vercel pull` wrote.
@@ -247,7 +247,7 @@ jobs:
             --env NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
             --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
           vercel alias set "$url" skolopals-web-uat.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy admin web (uat)
         id: deploy-admin
@@ -276,7 +276,7 @@ jobs:
             --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-admin-uat.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy learner web (uat)
         id: deploy-learner
@@ -307,7 +307,7 @@ jobs:
             --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           vercel alias set "$url" skolopals-learner-uat.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Smoke test api (uat) — reaches the UAT database and Redis
         run: curl -sf --retry 5 --retry-delay 5 --retry-connrefused https://skolopals-api-uat.vercel.app/api/health/ready
@@ -381,7 +381,7 @@ jobs:
           url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}" \
             --env CORS_ORIGINS="${{ vars.CORS_ORIGINS }}")
           vercel alias set "$url" skolopals-api.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy client web (production)
         env:
@@ -393,7 +393,7 @@ jobs:
           url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}" \
             --env API_URL="${{ vars.API_URL }}")
           vercel alias set "$url" skolopals-web.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Deploy admin web (production)
         if: env.VERCEL_PROJECT_ID != ''
@@ -406,7 +406,7 @@ jobs:
           url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}" \
             --env API_URL="${{ vars.API_URL }}")
           vercel alias set "$url" skolopals-admin.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
 
       # learners.skolopalsedu.co.za is attached to this Vercel project as its production domain,
       # so a production deploy serves it as well as the alias below.
@@ -421,4 +421,4 @@ jobs:
           url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}" \
             --env API_URL="${{ vars.API_URL }}")
           vercel alias set "$url" skolopals-learner.vercel.app \
-            --scope=apex-motus --token="${{ secrets.VERCEL_TOKEN }}"
+            --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"

@@ -43,7 +43,7 @@ Three Vercel projects, deployed together at each stage (`apps/client` and `apps/
 The learner portal is its own app, like admin. Every `deploy.yml` step for it is skipped until
 `VERCEL_PROJECT_ID_LEARNER` is set, so it can be merged before the project exists.
 
-1. **Vercel:** create project `skolopals-learner` in team `apex-motus`, framework Next.js, root
+1. **Vercel:** create project `skolopals-learner` in team ApexDev (`apex-dev-3eb17e33`), framework Next.js, root
    directory `apps/learner`, region `lhr1` (from its `vercel.json`). Add the GitHub repo secret
    `VERCEL_PROJECT_ID_LEARNER`.
 2. **Vercel env on `skolopals-learner`** (preview and production): `NEXT_PUBLIC_SUPABASE_URL`,
