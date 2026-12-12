@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
-import { Button, Field, FormMessage, Input, PageHeading } from "@skolopals/ui/ui";
+import { Button, Field, FormMessage, Input, NameInput, PageHeading, PhoneInput } from "@skolopals/ui/ui";
 import { signup, type AuthState } from "../actions";
 
 /**
@@ -63,10 +63,10 @@ export function SignupForm({ next = "" }: { next?: string }) {
       />
       <div className="flex flex-col gap-4 sm:flex-row">
         <Field label="First name" htmlFor="first_name" className="flex-1">
-          <Input id="first_name" name="first_name" autoComplete="given-name" placeholder="Thandi" required />
+          <NameInput id="first_name" name="first_name" autoComplete="given-name" placeholder="Thandi" required />
         </Field>
         <Field label="Last name" htmlFor="last_name" className="flex-1">
-          <Input id="last_name" name="last_name" autoComplete="family-name" placeholder="Mokoena" required />
+          <NameInput id="last_name" name="last_name" autoComplete="family-name" placeholder="Mokoena" required />
         </Field>
       </div>
       <Field label="Email address" htmlFor="email">
@@ -80,8 +80,8 @@ export function SignupForm({ next = "" }: { next?: string }) {
           required
         />
       </Field>
-      <Field label="Mobile number" htmlFor="phone">
-        <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="072 123 4567" />
+      <Field label="Mobile number" htmlFor="phone" hint="We call this number if something happens to your child.">
+        <PhoneInput id="phone" name="phone" placeholder="072 123 4567" required />
       </Field>
       <Field label="Password" htmlFor="password">
         <Input

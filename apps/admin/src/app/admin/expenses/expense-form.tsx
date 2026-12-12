@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
+import { AmountInput, Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
 import { recordExpense, type ExpenseState } from "./actions";
 
 export function ExpenseForm({
@@ -30,7 +30,7 @@ export function ExpenseForm({
             </Select>
           </Field>
           <Field label="Amount in Rand" htmlFor="amount_rand">
-            <Input id="amount_rand" name="amount_rand" inputMode="decimal" placeholder="5000" required />
+            <AmountInput id="amount_rand" name="amount_rand" placeholder="5000" required />
           </Field>
           <Field label="Date" htmlFor="incurred_on">
             <Input id="incurred_on" name="incurred_on" type="date" defaultValue={today} />

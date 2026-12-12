@@ -76,9 +76,9 @@ export default async function TimetableBuilderPage() {
 
       {ready ? (
         <ClassForm
-          subjects={subjects.map((s) => ({ code: s.code, name: s.name }))}
+          subjects={subjects.map((s) => ({ code: s.code, name: s.name, isLanguage: s.isLanguage }))}
           languages={languages.filter((l) => l.isInstructionMedium).map((l) => ({ code: l.code, name: l.name }))}
-          grades={grades.map((g) => ({ code: g.code, name: g.name }))}
+          grades={grades.map((g) => ({ code: g.code, name: g.name, phaseCode: g.phaseCode }))}
           tutors={activeTutors}
           terms={termOptions}
           rooms={(rooms ?? []).map((r) => ({ id: r.id, name: r.name }))}

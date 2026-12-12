@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
+import { Button, Card, CardTitle, Field, FormMessage, Input, NameInput, Select } from "@skolopals/ui/ui";
 import type { InvitableUserRole } from "@skolopals/shared/auth";
 import { inviteUser, type InviteUserState } from "./actions";
 import { ROLE_LABEL } from "./role-label";
@@ -18,10 +18,10 @@ export function InviteUserForm({ roles }: { roles: InvitableUserRole[] }) {
       <form action={action} className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 md:flex-row">
           <Field label="First name" htmlFor="first_name">
-            <Input id="first_name" name="first_name" placeholder="Thabo" maxLength={100} required />
+            <NameInput id="first_name" name="first_name" placeholder="Thabo" required />
           </Field>
           <Field label="Last name" htmlFor="last_name">
-            <Input id="last_name" name="last_name" placeholder="Mokoena" maxLength={100} required />
+            <NameInput id="last_name" name="last_name" placeholder="Mokoena" required />
           </Field>
         </div>
         <div className="flex flex-col gap-3 md:flex-row">

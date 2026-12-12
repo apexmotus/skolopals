@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
+import { useActionState, useState } from "react";
+import { instructionMedia } from "@skolopals/shared/media";
+import { AmountInput, Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
 import {
   addCompetency,
   createTutor,
@@ -63,11 +64,17 @@ export function CompetencyForm({
   languages,
 }: {
   tutorId: string;
-  subjects: Option[];
-  grades: Option[];
+  subjects: (Option & { isLanguage: boolean })[];
+  grades: (Option & { phaseCode: string })[];
   languages: Option[];
 }) {
   const [state, action, pending] = useActionState<TutorState, FormData>(addCompetency, {});
+  const [subjectCode, setSubjectCode] = useState(subjects[0]?.code ?? "");
+  const [gradeCode, setGradeCode] = useState(grades[0]?.code ?? "");
+  const subject = subjects.find((s) => s.code === subjectCode);
+  const phase = grades.find((g) => g.code === gradeCode)?.phaseCode;
+  // CAPS: a language in itself; Grade R–3 in any language; from Grade 4, English or Afrikaans.
+  const allowed = subject ? instructionMedia(subject, phase ? [phase] : [], languages) : languages;
   return (
     <form action={action} className="flex flex-col gap-3 border-t border-line pt-4">
       <input type="hidden" name="tutor_id" value={tutorId} />
@@ -78,7 +85,13 @@ export function CompetencyForm({
       </p>
       <div className="flex flex-col gap-3 md:flex-row">
         <Field label="Subject" htmlFor={`subj-${tutorId}`}>
-          <Select id={`subj-${tutorId}`} name="subject_code" required>
+          <Select
+            id={`subj-${tutorId}`}
+            name="subject_code"
+            value={subjectCode}
+            onChange={(e) => setSubjectCode(e.target.value)}
+            required
+          >
             {subjects.map((s) => (
               <option key={s.code} value={s.code}>
                 {s.name}
@@ -87,7 +100,13 @@ export function CompetencyForm({
           </Select>
         </Field>
         <Field label="Grade" htmlFor={`grade-${tutorId}`}>
-          <Select id={`grade-${tutorId}`} name="grade_code" required>
+          <Select
+            id={`grade-${tutorId}`}
+            name="grade_code"
+            value={gradeCode}
+            onChange={(e) => setGradeCode(e.target.value)}
+            required
+          >
             {grades.map((g) => (
               <option key={g.code} value={g.code}>
                 {g.name}
@@ -97,10 +116,15 @@ export function CompetencyForm({
         </Field>
       </div>
       <Field label="Taught in" htmlFor={`langs-${tutorId}`}>
-        <div className="flex flex-wrap gap-3 pt-1">
-          {languages.map((l) => (
+        <div key={`${subjectCode}-${phase}`} className="flex flex-wrap gap-3 pt-1">
+          {allowed.map((l) => (
             <label key={l.code} className="flex items-center gap-1.5 text-[12px] text-ink">
-              <input type="checkbox" name="language_code" value={l.code} defaultChecked={l.code === "english"} />
+              <input
+                type="checkbox"
+                name="language_code"
+                value={l.code}
+                defaultChecked={allowed.length === 1 || l.code === "english"}
+              />
               {l.name}
             </label>
           ))}
@@ -143,7 +167,7 @@ export function PayRateForm({ tutorId, today }: { tutorId: string; today: string
           </Select>
         </Field>
         <Field label="Amount in Rand" htmlFor={`amt-${tutorId}`}>
-          <Input id={`amt-${tutorId}`} name="amount_rand" inputMode="decimal" placeholder="120" required />
+          <AmountInput id={`amt-${tutorId}`} name="amount_rand" placeholder="120" required />
         </Field>
         <Field label="From" htmlFor={`from-${tutorId}`}>
           <Input id={`from-${tutorId}`} name="effective_from" type="date" defaultValue={today} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Card, CardTitle, Field, FormMessage, Input, Select, Textarea } from "@skolopals/ui/ui";
+import { Button, Card, CardTitle, Field, FormMessage, Input, NameInput, PhoneInput, Select, Textarea } from "@skolopals/ui/ui";
 import { sendEnquiry, type FormState } from "../actions";
 
 const TOPICS = [
@@ -38,7 +38,7 @@ export function ContactForm() {
         <form action={action} className="flex flex-col gap-[14px]">
           <div className="flex flex-col gap-[14px] sm:flex-row">
             <Field label="First name" htmlFor="first_name" className="flex-1">
-              <Input
+              <NameInput
                 id="first_name"
                 name="first_name"
                 autoComplete="given-name"
@@ -48,7 +48,7 @@ export function ContactForm() {
               />
             </Field>
             <Field label="Last name" htmlFor="last_name" className="flex-1">
-              <Input
+              <NameInput
                 id="last_name"
                 name="last_name"
                 autoComplete="family-name"
@@ -62,14 +62,7 @@ export function ContactForm() {
           {/* Either is enough: plenty of parents reach us on WhatsApp and
               do not use email. */}
           <Field label="Phone or WhatsApp number" htmlFor="phone">
-            <Input
-              id="phone"
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              placeholder="072 123 4567"
-              defaultValue={v.phone}
-            />
+            <PhoneInput id="phone" name="phone" placeholder="072 123 4567" defaultValue={v.phone} />
           </Field>
           <Field label="Email address" htmlFor="email">
             <Input
@@ -77,6 +70,7 @@ export function ContactForm() {
               name="email"
               type="email"
               autoComplete="email"
+              maxLength={254}
               placeholder="you@example.com"
               defaultValue={v.email}
             />
@@ -106,6 +100,7 @@ export function ContactForm() {
               id="message"
               name="message"
               rows={4}
+              maxLength={2000}
               placeholder="Tell us a little about your child and what they need help with"
               defaultValue={v.message}
               required

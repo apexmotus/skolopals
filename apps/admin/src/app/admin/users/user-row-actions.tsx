@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Button, Field, FormMessage, Input } from "@skolopals/ui/ui";
+import { Button, Field, FormMessage, NameInput } from "@skolopals/ui/ui";
 import type { InvitableUserRole } from "@skolopals/shared/auth";
 import type { AdminUserSummary } from "@/lib/admin";
 import { setUserActive, updateUser, type UserActionState } from "./actions";
@@ -62,10 +62,10 @@ export function UserRowActions({ user, assignable, isSelf, canManage }: Props) {
     <form action={action} className="flex min-w-[260px] flex-col gap-2">
       <input type="hidden" name="id" value={user.id} />
       <Field label="First name" htmlFor={`fn-${user.id}`}>
-        <Input id={`fn-${user.id}`} name="first_name" defaultValue={user.firstName} maxLength={100} required />
+        <NameInput id={`fn-${user.id}`} name="first_name" defaultValue={user.firstName} required />
       </Field>
       <Field label="Last name" htmlFor={`ln-${user.id}`}>
-        <Input id={`ln-${user.id}`} name="last_name" defaultValue={user.lastName} maxLength={100} required />
+        <NameInput id={`ln-${user.id}`} name="last_name" defaultValue={user.lastName} required />
       </Field>
       {isSuper ? (
         // Super admin roles are fixed; the API needs a role list, so carry the current one.

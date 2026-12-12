@@ -61,6 +61,8 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      // globals.css lifts the small text sizes inside a dialog a step; see `[data-skolo-dialog]` there.
+      data-skolo-dialog=""
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
@@ -74,18 +76,18 @@ export function Dialog({
       className={cx(
         "m-auto flex-col overflow-hidden border border-line bg-surface p-0 text-left text-muted backdrop:bg-black/60 open:flex",
         "max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none",
-        "sm:max-h-[min(90dvh,820px)] sm:w-[min(92vw,560px)] sm:rounded-[14px] sm:shadow-card",
+        "sm:max-h-[min(90dvh,880px)] sm:w-[min(92vw,680px)] sm:rounded-[14px] sm:shadow-card",
         className,
       )}
     >
-      <div className="flex shrink-0 flex-col gap-3 border-b border-line px-5 pb-4 pt-5">
+      <div className="flex shrink-0 flex-col gap-4 border-b border-line px-6 pb-5 pt-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 id={titleId} className="text-[18px] font-bold leading-[1.35] text-ink">
+            <h2 id={titleId} className="text-[22px] font-bold leading-[1.3] text-ink">
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="text-[13px] leading-[1.5]">
+              <p id={descriptionId} className="text-[15px] leading-[1.5]">
                 {description}
               </p>
             ) : null}
@@ -103,9 +105,9 @@ export function Dialog({
         </div>
         {header}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 text-[15px] leading-[1.6]">{children}</div>
       {footer ? (
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
           {footer}
         </div>
       ) : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button, DetailRow, Field, FormMessage, Input } from "@skolopals/ui/ui";
+import { AmountInput, Button, DetailRow, Field, FormMessage, Input } from "@skolopals/ui/ui";
 import { Dialog } from "@skolopals/ui/dialog";
 import { money } from "@skolopals/shared/format";
 import { rejectPayment, verifyPayment, type ReviewState } from "./actions";
@@ -36,7 +36,7 @@ export function VerifyForm({
       <input type="hidden" name="submission_id" value={submissionId} />
       <div className="flex flex-col gap-4 sm:flex-row">
         <Field label="Amount received (R)" htmlFor="amount" className="flex-1">
-          <Input id="amount" name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <AmountInput id="amount" name="amount" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         </Field>
         <Field label="Date received" htmlFor="paid_on" className="flex-1">
           <Input id="paid_on" name="paid_on" type="date" defaultValue={claimedPaidOn ?? undefined} />

@@ -21,6 +21,11 @@ export async function getSubjects() {
   return api.public.get<Subject[]>("/reference/subjects", "reference");
 }
 
+/** Which subjects the centre offers at which grade (Accounting only at FET, and so on). */
+export async function getSubjectOfferings() {
+  return api.public.get<SubjectOffering[]>("/reference/subject-offerings", "reference");
+}
+
 export async function getLanguages() {
   return api.public.get<Language[]>("/reference/languages", "reference");
 }

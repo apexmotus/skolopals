@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "./supabase/server";
+import { LEARNER_AGE, ageOn, isValidName, normalisePhone } from "./validation";
 
 /**
  * Editing a learner's record, shared by the parent and admin portals. Every write goes through
@@ -56,8 +57,14 @@ export async function updateLearnerDetails(formData: FormData, { allowStatus }: 
   const dob = text(formData, "date_of_birth");
   const grade = text(formData, "grade_code");
   if (!id) return { error: "Missing learner." };
-  if (!first || !last) return { error: "Enter the learner’s first name and last name." };
-  if (!dob) return { error: "Enter the learner’s date of birth." };
+  if (!isValidName(first) || !isValidName(last)) {
+    return { error: "Enter the learner’s first name and last name, using letters only." };
+  }
+  const age = ageOn(dob);
+  if (age === null) return { error: "Enter the learner’s date of birth." };
+  if (age < LEARNER_AGE.min || age > LEARNER_AGE.max) {
+    return { error: `Check the date of birth: learners are aged ${LEARNER_AGE.min} to ${LEARNER_AGE.max}.` };
+  }
   if (!grade) return { error: "Choose a grade." };
 
   const update: {
@@ -72,7 +79,7 @@ export async function updateLearnerDetails(formData: FormData, { allowStatus }: 
     full_name: `${first} ${last}`,
     date_of_birth: dob,
     grade_code: grade,
-    school_name: text(formData, "school_name"),
+    school_name: text(formData, "school_name").slice(0, 120),
     home_language_code: text(formData, "home_language_code") || null,
   };
 
@@ -106,13 +113,21 @@ export async function setLeaveAlone(formData: FormData): Promise<LearnerEditStat
   return { ok: allow ? "Saved. Staff can now sign them out on their own." : "Saved. They must be collected." };
 }
 
+/** A safety contact's name and phone, checked the same way the enrolment form checks them. */
+function checkContact(formData: FormData): { error: string } | { phone: string } {
+  if (!isValidName(text(formData, "first_name")) || !isValidName(text(formData, "last_name"))) {
+    return { error: "Enter a first name and last name, using letters only." };
+  }
+  const phone = normalisePhone(text(formData, "phone"));
+  return phone ? { phone } : { error: "Enter a South African phone number, e.g. 082 123 4567." };
+}
+
 export async function addEmergencyContact(formData: FormData): Promise<LearnerEditState> {
   const id = text(formData, "learner_id");
   const name = `${text(formData, "first_name")} ${text(formData, "last_name")}`.trim();
-  const phone = text(formData, "phone");
-  if (!text(formData, "first_name") || !text(formData, "last_name") || !phone) {
-    return { error: "Enter a first name, last name and phone number." };
-  }
+  const checked = checkContact(formData);
+  if ("error" in checked) return checked;
+  const { phone } = checked;
 
   const supabase = await createClient();
   const { data: existing } = await supabase
@@ -126,7 +141,7 @@ export async function addEmergencyContact(formData: FormData): Promise<LearnerEd
   const { error } = await supabase.from("learner_emergency_contacts").insert({
     learner_id: id,
     full_name: name,
-    relationship: text(formData, "relationship") || "family",
+    relationship: text(formData, "relationship").slice(0, 40) || "family",
     phone,
     priority,
   });
@@ -155,11 +170,10 @@ export async function removeEmergencyContact(formData: FormData): Promise<Learne
 
 export async function addCollector(formData: FormData): Promise<LearnerEditState> {
   const id = text(formData, "learner_id");
-  const phone = text(formData, "phone");
+  const checked = checkContact(formData);
+  if ("error" in checked) return checked;
+  const { phone } = checked;
   const last4 = text(formData, "id_number_last4");
-  if (!text(formData, "first_name") || !text(formData, "last_name") || !phone) {
-    return { error: "Enter a first name, last name and phone number." };
-  }
   // Staff check these digits at the door before handing a child to anyone but the parent.
   if (!/^[0-9]{4}$/.test(last4)) return { error: "Enter the last four digits of their ID, so staff can check them at the door." };
 
@@ -167,7 +181,7 @@ export async function addCollector(formData: FormData): Promise<LearnerEditState
   const { error } = await supabase.from("authorised_collectors").insert({
     learner_id: id,
     full_name: `${text(formData, "first_name")} ${text(formData, "last_name")}`,
-    relationship: text(formData, "relationship") || "family",
+    relationship: text(formData, "relationship").slice(0, 40) || "family",
     phone,
     id_number_last4: last4,
   });

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { api, ApiError } from "@skolopals/shared/api";
 import { getSession } from "@skolopals/shared/auth";
+import { isValidName, normaliseAnyPhone, normalisePhone } from "@skolopals/shared/validation";
 import type { UploadedFile } from "@/components/uploads/upload-field";
 
 export type TeachState = { error?: string; ok?: string };
@@ -32,9 +33,28 @@ function failure(error: unknown): TeachState {
 
 export async function submitTutorApplication(payload: TutorApplicationPayload): Promise<TeachState> {
   if (!(await getSession())) return { error: "Your session has ended. Sign in again to send your application." };
+
+  if (!isValidName(payload.firstName) || !isValidName(payload.lastName)) {
+    return { error: "Enter your first name and last name, using letters only." };
+  }
+  const phone = normalisePhone(payload.phone);
+  if (!phone) return { error: "Enter a South African phone number, e.g. 072 123 4567." };
+  const whatsappNumber = payload.whatsappNumber ? normaliseAnyPhone(payload.whatsappNumber) : undefined;
+  if (whatsappNumber === null) return { error: "Check your WhatsApp number. Start a number abroad with + and its country code." };
+  const references = [];
+  for (const [i, r] of payload.references.entries()) {
+    const refPhone = normaliseAnyPhone(r.phone);
+    if (!isValidName(r.fullName)) return { error: `Reference ${i + 1}: enter their full name, using letters only.` };
+    if (!refPhone) return { error: `Reference ${i + 1}: check the phone number.` };
+    references.push({ ...r, phone: refPhone });
+  }
+
   try {
     await api.post("/tutor-applications", {
       ...payload,
+      phone,
+      whatsappNumber,
+      references,
       documents: payload.documents.map((d) => ({
         docType: d.docType,
         path: d.path,

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { api, ApiError } from "@skolopals/shared/api";
 import { requireAdmin } from "@skolopals/shared/auth";
+import { isValidEmail, isValidName, normaliseAnyPhone } from "@skolopals/shared/validation";
 
 export type EnquiryState = { error?: string; ok?: string };
 
@@ -12,11 +13,14 @@ const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 export async function logEnquiry(_prev: EnquiryState, formData: FormData): Promise<EnquiryState> {
   await requireAdmin();
   const fullName = text(formData, "full_name");
-  const phone = text(formData, "phone");
+  const rawPhone = text(formData, "phone");
+  const phone = rawPhone ? normaliseAnyPhone(rawPhone) : "";
   const email = text(formData, "email");
   const message = text(formData, "message");
 
-  if (!fullName) return { error: "Enter the person’s name." };
+  if (!isValidName(fullName)) return { error: "Enter the person’s name, using letters only." };
+  if (phone === null) return { error: "Check the phone number, e.g. 072 123 4567." };
+  if (email && !isValidEmail(email)) return { error: "Check the email address." };
   if (!phone && !email) return { error: "Add a phone number or an email address so you can get back to them." };
   if (!message) return { error: "Note what they asked about." };
 

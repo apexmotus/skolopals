@@ -15,7 +15,8 @@
     "./door": "./src/door.tsx",
     "./stepper": "./src/stepper.tsx",
     "./dialog": "./src/dialog.tsx",
-    "./mobile-nav": "./src/mobile-nav.tsx"
+    "./mobile-nav": "./src/mobile-nav.tsx",
+    "./navigation-progress": "./src/navigation-progress.tsx"
   },
   "scripts": {
     "lint": "eslint src/",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
+import { AmountInput, Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
 import { applyLateFees, recordPayment, runInvoices, savePayshapSettings, type BillingState } from "./actions";
 
 function Result({ state }: { state: BillingState }) {
@@ -78,7 +78,7 @@ export function PaymentForm({
         </Field>
         <div className="flex flex-col gap-3 md:flex-row">
           <Field label="Amount in Rand" htmlFor="amount_rand">
-            <Input id="amount_rand" name="amount_rand" inputMode="decimal" placeholder="750" required />
+            <AmountInput id="amount_rand" name="amount_rand" placeholder="750" required />
           </Field>
           <Field label="Method" htmlFor="method">
             <Select id="method" name="method" defaultValue="eft">

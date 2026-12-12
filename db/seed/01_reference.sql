@@ -37,15 +37,15 @@ insert into public.languages (code, name, sort_order, is_instruction_medium) val
   ('english',    'English',                     1, true),
   ('afrikaans',  'Afrikaans',                   2, true),
   ('setswana',   'Setswana',                    3, true),
-  ('sesotho',    'Sesotho',                     4, false),
-  ('isizulu',    'isiZulu',                     5, false),
-  ('isixhosa',   'isiXhosa',                    6, false),
-  ('sepedi',     'Sepedi',                      7, false),
-  ('isindebele', 'isiNdebele',                  8, false),
-  ('siswati',    'siSwati',                     9, false),
-  ('tshivenda',  'Tshivenda',                  10, false),
-  ('xitsonga',   'Xitsonga',                   11, false),
-  ('sasl',       'South African Sign Language',12, false)
+  ('sesotho',  'Sesotho',                     4, true),
+  ('isizulu',  'isiZulu',                     5, true),
+  ('isixhosa', 'isiXhosa',                    6, true),
+  ('sepedi',   'Sepedi',                      7, true),
+  ('isindebele', 'isiNdebele',                  8, true),
+  ('siswati',  'siSwati',                     9, true),
+  ('tshivenda','Tshivenda',                  10, true),
+  ('xitsonga', 'Xitsonga',                   11, true),
+  ('sasl',     'South African Sign Language',12, true)
 on conflict (code) do update set
   name = excluded.name, sort_order = excluded.sort_order, is_instruction_medium = excluded.is_instruction_medium;
 
@@ -67,22 +67,31 @@ insert into public.subjects (code, name, description, is_language, sort_order) v
   ('english',               'English',                          'Home or First Additional Language',       true,   1),
   ('afrikaans',             'Afrikaans',                        'Home or First Additional Language',       true,   2),
   ('setswana',              'Setswana',                         'Home or First Additional Language',       true,   3),
-  ('mathematics',           'Mathematics',                      '',                                        false,  4),
-  ('mathematical_literacy', 'Mathematical Literacy',            'FET alternative to Mathematics',          false,  5),
-  ('reading',               'Reading',                          'Reading intervention and fluency',        false,  6),
-  ('writing',               'Writing',                          'Handwriting, spelling and composition',   false,  7),
-  ('life_skills',           'Life Skills',                      '',                                        false,  8),
-  ('natural_sciences',      'Natural Sciences',                 '',                                        false,  9),
-  ('social_sciences',       'Social Sciences',                  'Geography and History, Grades 4-9',       false, 10),
-  ('technology',            'Technology',                       '',                                        false, 11),
-  ('ems',                   'Economic and Management Sciences', '',                                        false, 12),
-  ('geography',             'Geography',                        '',                                        false, 13),
-  ('history',               'History',                          '',                                        false, 14),
-  ('life_sciences',         'Life Sciences',                    '',                                        false, 15),
-  ('physical_sciences',     'Physical Sciences',                '',                                        false, 16),
-  ('accounting',            'Accounting',                       '',                                        false, 17),
-  ('business_studies',      'Business Studies',                 '',                                        false, 18),
-  ('economics',             'Economics',                        '',                                        false, 19)
+  ('sesotho',               'Sesotho',                          'Home or First Additional Language',       true,   4),
+  ('isizulu',               'isiZulu',                          'Home or First Additional Language',       true,   5),
+  ('isixhosa',              'isiXhosa',                         'Home or First Additional Language',       true,   6),
+  ('sepedi',                'Sepedi',                           'Home or First Additional Language',       true,   7),
+  ('isindebele',            'isiNdebele',                       'Home or First Additional Language',       true,   8),
+  ('siswati',               'siSwati',                          'Home or First Additional Language',       true,   9),
+  ('tshivenda',             'Tshivenda',                        'Home or First Additional Language',       true,  10),
+  ('xitsonga',              'Xitsonga',                         'Home or First Additional Language',       true,  11),
+  ('sasl',                  'South African Sign Language',      'Home Language',                           true,  12),
+  ('mathematics',           'Mathematics',                      '',                                        false, 13),
+  ('mathematical_literacy', 'Mathematical Literacy',            'FET alternative to Mathematics',          false, 14),
+  ('reading',               'Reading',                          'Reading intervention and fluency',        false, 15),
+  ('writing',               'Writing',                          'Handwriting, spelling and composition',   false, 16),
+  ('life_skills',           'Life Skills',                      '',                                        false, 17),
+  ('natural_sciences',      'Natural Sciences',                 '',                                        false, 18),
+  ('social_sciences',       'Social Sciences',                  'Geography and History, Grades 4-9',       false, 19),
+  ('technology',            'Technology',                       '',                                        false, 20),
+  ('ems',                   'Economic and Management Sciences', '',                                        false, 21),
+  ('geography',             'Geography',                        '',                                        false, 22),
+  ('history',               'History',                          '',                                        false, 23),
+  ('life_sciences',         'Life Sciences',                    '',                                        false, 24),
+  ('physical_sciences',     'Physical Sciences',                '',                                        false, 25),
+  ('accounting',            'Accounting',                       '',                                        false, 26),
+  ('business_studies',      'Business Studies',                 '',                                        false, 27),
+  ('economics',             'Economics',                        '',                                        false, 28)
 on conflict (code) do update set
   name = excluded.name, description = excluded.description,
   is_language = excluded.is_language, sort_order = excluded.sort_order;
@@ -107,6 +116,7 @@ select subject_code, grade_code from band
 where (subject_code = 'english'               and g between  0 and 12)
    or (subject_code = 'afrikaans'             and g between  0 and 12)
    or (subject_code = 'setswana'              and g between  0 and 12)
+   or (subject_code in ('sesotho', 'isizulu', 'isixhosa', 'sepedi', 'isindebele', 'siswati', 'tshivenda', 'xitsonga', 'sasl') and g between 0 and 12)
    or (subject_code = 'mathematics'           and g between  0 and 12)
    or (subject_code = 'mathematical_literacy' and g between 10 and 12)
    or (subject_code = 'reading'               and g between  0 and  3)

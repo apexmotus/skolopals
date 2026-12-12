@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { Button, Card, CardTitle, Field, FormMessage, Input, Select } from "@skolopals/ui/ui";
+import { Button, Card, CardTitle, Field, FormMessage, Input, Select, WholeNumberInput } from "@skolopals/ui/ui";
 import {
   createClassGroup,
   createRoom,
@@ -12,6 +12,7 @@ import {
   withdrawPlacement,
   type BuilderState,
 } from "./actions";
+import { instructionMedia } from "@skolopals/shared/media";
 
 type Option = { code: string; name: string };
 
@@ -42,7 +43,7 @@ export function TermForm() {
       <form action={action} className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 md:flex-row">
           <Field label="Year" htmlFor="year">
-            <Input id="year" name="year" inputMode="numeric" defaultValue="2026" required />
+            <WholeNumberInput id="year" name="year" maxLength={4} defaultValue="2026" required />
           </Field>
           <Field label="Term" htmlFor="term_number">
             <Select id="term_number" name="term_number" defaultValue="1" required>
@@ -82,7 +83,7 @@ export function RoomForm() {
             <Input id="room_name" name="name" placeholder="Main Room" required />
           </Field>
           <Field label="Capacity" htmlFor="capacity">
-            <Input id="capacity" name="capacity" inputMode="numeric" defaultValue="8" required />
+            <WholeNumberInput id="capacity" name="capacity" maxLength={3} defaultValue="8" required />
           </Field>
         </div>
         <Result state={state} />
@@ -102,21 +103,30 @@ export function ClassForm({
   terms,
   rooms,
 }: {
-  subjects: Option[];
+  subjects: (Option & { isLanguage: boolean })[];
   languages: Option[];
-  grades: Option[];
+  grades: (Option & { phaseCode: string })[];
   tutors: { id: string; full_name: string }[];
   terms: { id: string; label: string }[];
   rooms: { id: string; name: string }[];
 }) {
   const [mode, setMode] = useState("in_centre");
+  const [subjectCode, setSubjectCode] = useState(subjects[0]?.code ?? "");
+  const [gradeCodes, setGradeCodes] = useState<string[]>([]);
+  const subject = subjects.find((s) => s.code === subjectCode);
+  const phases = grades.filter((g) => gradeCodes.includes(g.code)).map((g) => g.phaseCode);
+  // CAPS: a language in itself; Grade R–3 in any language; from Grade 4, English or Afrikaans.
+  const allowed = subject ? instructionMedia(subject, phases, languages) : languages;
   // `created` bumps on success and keys the form, so it clears only then. A
   // plain `action={...}` form is reset by React after every submit, which threw
   // away the grades and days on a failed save and left `mode` out of step.
   const [state, action, pending] = useActionState<BuilderState & { created?: number }, FormData>(
     async (prev, formData) => {
       const result = await createClassGroup(prev, formData);
-      if (result.ok) setMode("in_centre");
+      if (result.ok) {
+        setMode("in_centre");
+        setGradeCodes([]);
+      }
       return { ...result, created: (prev.created ?? 0) + (result.ok ? 1 : 0) };
     },
     {},
@@ -143,7 +153,13 @@ export function ClassForm({
         </Field>
         <div className="flex flex-col gap-3 md:flex-row">
           <Field label="Subject" htmlFor="subject_code">
-            <Select id="subject_code" name="subject_code" required>
+            <Select
+              id="subject_code"
+              name="subject_code"
+              value={subjectCode}
+              onChange={(e) => setSubjectCode(e.target.value)}
+              required
+            >
               {subjects.map((s) => (
                 <option key={s.code} value={s.code}>
                   {s.name}
@@ -152,8 +168,14 @@ export function ClassForm({
             </Select>
           </Field>
           <Field label="Taught in" htmlFor="language_code">
-            <Select id="language_code" name="language_code" defaultValue="english" required>
-              {languages.map((l) => (
+            <Select
+              key={`${subjectCode}-${phases.join()}`}
+              id="language_code"
+              name="language_code"
+              defaultValue={allowed.some((l) => l.code === "english") ? "english" : allowed[0]?.code}
+              required
+            >
+              {allowed.map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.name}
                 </option>
@@ -165,7 +187,15 @@ export function ClassForm({
           <div className="flex flex-wrap gap-3 pt-1">
             {grades.map((g) => (
               <label key={g.code} className="flex items-center gap-1.5 text-[12px] text-ink">
-                <input type="checkbox" name="grade_code" value={g.code} />
+                <input
+                  type="checkbox"
+                  name="grade_code"
+                  value={g.code}
+                  checked={gradeCodes.includes(g.code)}
+                  onChange={(e) =>
+                    setGradeCodes((prev) => (e.target.checked ? [...prev, g.code] : prev.filter((c) => c !== g.code)))
+                  }
+                />
                 {g.name}
               </label>
             ))}
@@ -215,7 +245,7 @@ export function ClassForm({
             </Select>
           </Field>
           <Field label="Capacity" htmlFor="class_capacity">
-            <Input id="class_capacity" name="capacity" inputMode="numeric" defaultValue="6" required />
+            <WholeNumberInput id="class_capacity" name="capacity" maxLength={3} defaultValue="6" required />
           </Field>
         </div>
         {mode !== "in_centre" ? (

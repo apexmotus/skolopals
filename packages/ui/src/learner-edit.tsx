@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { capitalise } from "@skolopals/shared/format";
-import { Button, Card, CardTitle, Field, FormMessage, Input, Select } from "./ui";
+import { learnerBirthDateRange } from "@skolopals/shared/validation";
+import { Button, Card, CardTitle, DigitsInput, Field, FormMessage, Input, NameInput, PhoneInput, Select } from "./ui";
 
 /** Edit forms for a learner record, shared by the parent and admin portals. Each app passes its own server actions. */
 
@@ -45,10 +46,10 @@ function NameRow({ prefix, first, last }: { prefix: string; first?: string; last
   return (
     <div className="flex flex-col gap-4 sm:flex-row">
       <Field label="First name" htmlFor={`${prefix}first_name`} className="flex-1">
-        <Input id={`${prefix}first_name`} name="first_name" defaultValue={first} required />
+        <NameInput id={`${prefix}first_name`} name="first_name" defaultValue={first} required />
       </Field>
       <Field label="Last name" htmlFor={`${prefix}last_name`} className="flex-1">
-        <Input id={`${prefix}last_name`} name="last_name" defaultValue={last} required />
+        <NameInput id={`${prefix}last_name`} name="last_name" defaultValue={last} required />
       </Field>
     </div>
   );
@@ -76,7 +77,14 @@ export function LearnerDetailsForm({
         <input type="hidden" name="learner_id" value={learner.id} />
         <NameRow prefix="learner-" first={learner.first} last={learner.last} />
         <Field label="Date of birth" htmlFor="date_of_birth">
-          <Input id="date_of_birth" name="date_of_birth" type="date" defaultValue={learner.date_of_birth} required />
+          <Input
+            id="date_of_birth"
+            name="date_of_birth"
+            type="date"
+            {...learnerBirthDateRange()}
+            defaultValue={learner.date_of_birth}
+            required
+          />
         </Field>
         <Field label="Grade" htmlFor="grade_code">
           <Select id="grade_code" name="grade_code" defaultValue={learner.grade_code} required>
@@ -88,7 +96,7 @@ export function LearnerDetailsForm({
           </Select>
         </Field>
         <Field label="School they attend" htmlFor="school_name">
-          <Input id="school_name" name="school_name" defaultValue={learner.school_name} />
+          <Input id="school_name" name="school_name" maxLength={120} defaultValue={learner.school_name} />
         </Field>
         <Field label="Home language" htmlFor="home_language_code">
           <Select id="home_language_code" name="home_language_code" defaultValue={learner.home_language_code ?? ""}>
@@ -171,23 +179,15 @@ function AddPersonForm({
       <NameRow prefix={prefix} />
       <div className="flex flex-col gap-4 sm:flex-row">
         <Field label="Relationship to the learner" htmlFor={`${prefix}relationship`} className="flex-1">
-          <Input id={`${prefix}relationship`} name="relationship" placeholder="Aunt, grandparent…" />
+          <Input id={`${prefix}relationship`} name="relationship" maxLength={40} placeholder="Aunt, grandparent…" />
         </Field>
         <Field label="Phone" htmlFor={`${prefix}phone`} className="flex-1">
-          <Input id={`${prefix}phone`} name="phone" type="tel" required />
+          <PhoneInput id={`${prefix}phone`} name="phone" required />
         </Field>
       </div>
       {withId ? (
         <Field label="Last 4 digits of their ID" htmlFor={`${prefix}id_number_last4`}>
-          <Input
-            id={`${prefix}id_number_last4`}
-            name="id_number_last4"
-            inputMode="numeric"
-            pattern="[0-9]{4}"
-            maxLength={4}
-            placeholder="4821"
-            required
-          />
+          <DigitsInput id={`${prefix}id_number_last4`} name="id_number_last4" placeholder="4821" required />
         </Field>
       ) : null}
       <Result state={state} />

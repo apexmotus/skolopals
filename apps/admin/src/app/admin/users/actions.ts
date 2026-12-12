@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { api, ApiError } from "@skolopals/shared/api";
 import { assignableRolesFor, requireAdmin, type InvitableUserRole } from "@skolopals/shared/auth";
+import { isValidEmail, isValidName } from "@skolopals/shared/validation";
 
 export type InviteUserState = { error?: string; ok?: string };
 
@@ -15,8 +16,10 @@ export async function inviteUser(_prev: InviteUserState, formData: FormData): Pr
   const email = text(formData, "email").toLowerCase();
   const role = text(formData, "role") as InvitableUserRole;
 
-  if (!firstName || !lastName) return { error: "Enter the person’s first name and last name." };
-  if (!email) return { error: "Enter the person’s email address." };
+  if (!isValidName(firstName) || !isValidName(lastName)) {
+    return { error: "Enter the person’s first name and last name, using letters only." };
+  }
+  if (!isValidEmail(email)) return { error: "Enter a valid email address." };
   // The API enforces this too; checking here keeps a tampered form from reaching it.
   if (!assignableRolesFor(session.roles).includes(role)) return { error: "Choose a role for this user." };
 
@@ -40,7 +43,9 @@ export async function updateUser(_prev: UserActionState, formData: FormData): Pr
   const lastName = text(formData, "last_name");
   const roles = formData.getAll("roles").map(String) as InvitableUserRole[];
 
-  if (!firstName || !lastName) return { error: "Enter the person’s first name and last name." };
+  if (!isValidName(firstName) || !isValidName(lastName)) {
+    return { error: "Enter the person’s first name and last name, using letters only." };
+  }
   // "learner" only ever arrives as the kept role of a learner's own login; the API refuses any change to it.
   const allowed: InvitableUserRole[] = [...assignableRolesFor(session.roles), "learner"];
   if (roles.some((role) => !allowed.includes(role))) return { error: "You can’t assign one of those roles." };

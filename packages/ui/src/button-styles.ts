@@ -34,3 +34,7 @@ export function buttonClass(variant: ButtonVariant = "primary", className?: stri
   if (variant === "bare") return cx("disabled:cursor-not-allowed disabled:opacity-60", className);
   return cx(buttonBase, buttonVariants[variant], className);
 }
+
+// 16px below md: iOS Safari zooms the page on focus for anything smaller.
+export const inputClass =
+  "h-[44px] w-full rounded-[6px] border border-white/20 bg-canvas px-3 text-[16px] text-ink placeholder:text-muted/70 hover:border-white/35 md:h-[42px] md:text-[13px]";

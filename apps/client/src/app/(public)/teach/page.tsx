@@ -132,8 +132,8 @@ export default async function TeachPage() {
   return (
     <Shell description={[intro, closes].filter(Boolean).join(" ")}>
       <ApplyForm
-        subjects={subjects.map((s) => ({ code: s.code, name: s.name }))}
-        grades={grades.map((g) => ({ code: g.code, name: g.name, sortOrder: g.sortOrder }))}
+        subjects={subjects.map((s) => ({ code: s.code, name: s.name, isLanguage: s.isLanguage }))}
+        grades={grades.map((g) => ({ code: g.code, name: g.name, sortOrder: g.sortOrder, phaseCode: g.phaseCode }))}
         offerings={offeredAt}
         media={languages.filter((l) => l.isInstructionMedium).map((l) => ({ code: l.code, name: l.name }))}
         provinces={SA_PROVINCES}

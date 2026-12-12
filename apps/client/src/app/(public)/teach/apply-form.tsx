@@ -1,13 +1,15 @@
 "use client";
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
-import { Button, Card, CardTitle, DetailRow, Field, FieldRow, FormMessage, Input, Select, Switch, cx } from "@skolopals/ui/ui";
+import { Button, Card, CardTitle, DetailRow, Field, FieldRow, FormMessage, Input, NameInput, PhoneInput, Select, Switch, cx } from "@skolopals/ui/ui";
+import { ANY_PHONE_HINT, ANY_PHONE_PATTERN } from "@skolopals/shared/validation";
+import { instructionMedia } from "@skolopals/shared/media";
 import { Stepper } from "@skolopals/ui/stepper";
 import { UploadField, type UploadedFile } from "@/components/uploads/upload-field";
 import { submitTutorApplication, type TutorApplicationPayload } from "./actions";
 
 type Option = { code: string; name: string };
-type Grade = Option & { sortOrder: number };
+type Grade = Option & { sortOrder: number; phaseCode: string };
 
 const STEPS = [
   { id: "about", label: "About you" },
@@ -45,7 +47,7 @@ export function ApplyForm({
   policeClearanceRequired,
   me,
 }: {
-  subjects: Option[];
+  subjects: (Option & { isLanguage: boolean })[];
   grades: Grade[];
   /** subject code → grade codes the centre offers it at. */
   offerings: Record<string, string[]>;
@@ -103,6 +105,19 @@ export function ApplyForm({
   const mediaName = new Map(media.map((m) => [m.code, m.name]));
   const gradeOrder = new Map(grades.map((g) => [g.code, g.sortOrder]));
 
+  /** The languages CAPS allows for this row's subject at its ticked grades (see `instructionMedia`). */
+  const rowMedia = (row: SubjectRow) => {
+    const subject = subjects.find((s) => s.code === row.subjectCode);
+    if (!subject) return [];
+    const phases = grades.filter((g) => row.grades.includes(g.code)).map((g) => g.phaseCode);
+    return instructionMedia(subject, phases, media);
+  };
+  /** What the row will send: a language subject is always taught in itself; otherwise the ticked, allowed ones. */
+  const rowLanguages = (row: SubjectRow) => {
+    const allowed = rowMedia(row);
+    if (subjects.find((s) => s.code === row.subjectCode)?.isLanguage) return allowed.map((l) => l.code);
+    return row.languages.filter((code) => allowed.some((l) => l.code === code));
+  };
   const updateRow = (key: number, patch: Partial<SubjectRow>) =>
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const toggleIn = (list: string[], code: string) => (list.includes(code) ? list.filter((c) => c !== code) : [...list, code]);
@@ -130,7 +145,7 @@ export function ApplyForm({
         const filled = rows.filter((r) => r.subjectCode);
         if (filled.length === 0) return fail("Choose at least one subject you can teach.");
         if (filled.some((r) => r.grades.length === 0)) return fail("Tick at least one grade for each subject.");
-        if (filled.some((r) => r.languages.length === 0)) return fail("Tick at least one teaching language for each subject.");
+        if (filled.some((r) => rowLanguages(r).length === 0)) return fail("Tick at least one teaching language for each subject.");
         const codes = filled.map((r) => r.subjectCode);
         if (new Set(codes).size !== codes.length) return fail("Each subject appears twice. Put all its grades in one row.");
         return true;
@@ -189,7 +204,7 @@ export function ApplyForm({
       address: { line1: line1.trim(), line2: line2.trim(), city: city.trim(), province: province.trim(), country: country.trim() || SA },
       competencies: rows
         .filter((r) => r.subjectCode)
-        .map((r) => ({ subjectCode: r.subjectCode, gradeCodes: r.grades, languageCodes: r.languages })),
+        .map((r) => ({ subjectCode: r.subjectCode, gradeCodes: r.grades, languageCodes: rowLanguages(r) })),
       documents,
       references: references.map((r) => ({
         fullName: r.fullName.trim(),
@@ -249,24 +264,19 @@ export function ApplyForm({
       <Section index={0} step={step} title="About you">
         <FieldRow>
           <Field label="First name" htmlFor="first_name">
-            <Input id="first_name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+            <NameInput id="first_name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
           </Field>
           <Field label="Last name" htmlFor="last_name">
-            <Input id="last_name" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+            <NameInput id="last_name" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
           </Field>
         </FieldRow>
         <Field label="Email" htmlFor="email" hint="From your account. We’ll use it to contact you about this application.">
           <Input id="email" value={me.email} readOnly disabled />
         </Field>
         <Field label="Phone number" htmlFor="phone">
-          <Input
+          <PhoneInput
             id="phone"
-            type="tel"
-            autoComplete="tel"
-            inputMode="tel"
             placeholder="072 123 4567"
-            pattern="[0-9 +()\-]{10,16}"
-            title="A South African phone number, for example 072 123 4567"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             required
@@ -279,12 +289,12 @@ export function ApplyForm({
         />
         {sameWhatsApp ? null : (
           <Field label="WhatsApp number" htmlFor="whatsapp" hint="Include the country code if it isn’t a South African number, e.g. +44 7700 900123.">
-            <Input
+            <PhoneInput
               id="whatsapp"
-              type="tel"
-              inputMode="tel"
               placeholder="072 123 4567"
-              pattern="[0-9 +()\-]{10,18}"
+              pattern={ANY_PHONE_PATTERN}
+              title={ANY_PHONE_HINT}
+              maxLength={20}
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               required
@@ -389,21 +399,28 @@ export function ApplyForm({
                         ))}
                     </div>
                   </fieldset>
-                  <fieldset className="flex flex-col gap-2">
-                    <legend className="mb-1 text-[12px] font-semibold text-ink">Languages you can teach it in</legend>
-                    <div className="flex flex-wrap gap-x-4 gap-y-2">
-                      {media.map((m) => (
-                        <label key={m.code} className="flex min-h-9 items-center gap-2 text-[13px] text-ink">
-                          <input
-                            type="checkbox"
-                            checked={row.languages.includes(m.code)}
-                            onChange={() => updateRow(row.key, { languages: toggleIn(row.languages, m.code) })}
-                          />
-                          {m.name}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
+                  {subjects.find((s) => s.code === row.subjectCode)?.isLanguage ? (
+                    <p className="text-[12px] text-muted">A language is taught in that language.</p>
+                  ) : (
+                    <fieldset className="flex flex-col gap-2">
+                      <legend className="mb-1 text-[12px] font-semibold text-ink">Languages you can teach it in</legend>
+                      <p className="-mt-1 text-[12px] text-muted">
+                        Grade R to 3 can be taught in any official language; from Grade 4, in English or Afrikaans.
+                      </p>
+                      <div className="flex flex-wrap gap-x-4 gap-y-2">
+                        {rowMedia(row).map((m) => (
+                          <label key={m.code} className="flex min-h-9 items-center gap-2 text-[13px] text-ink">
+                            <input
+                              type="checkbox"
+                              checked={row.languages.includes(m.code)}
+                              onChange={() => updateRow(row.key, { languages: toggleIn(row.languages, m.code) })}
+                            />
+                            {m.name}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
                 </>
               ) : null}
             </div>
@@ -506,7 +523,7 @@ export function ApplyForm({
         />
         <UploadField
           purpose="tutor_selfie"
-          label="Selfie"
+          label="Selfie/Professional photo"
           hint="Face the camera in good light, with no hat or sunglasses."
           capture="user"
           photoOnly
@@ -533,7 +550,7 @@ export function ApplyForm({
             <legend className="px-1 text-[13px] font-bold text-ink">Reference {i + 1}</legend>
             <FieldRow>
               <Field label="Full name" htmlFor={`ref-name-${i}`}>
-                <Input id={`ref-name-${i}`} value={r.fullName} onChange={(e) => updateReference(i, { fullName: e.target.value })} required />
+                <NameInput id={`ref-name-${i}`} value={r.fullName} onChange={(e) => updateReference(i, { fullName: e.target.value })} required />
               </Field>
               <Field label="How they know you" htmlFor={`ref-rel-${i}`}>
                 <Input
@@ -547,11 +564,11 @@ export function ApplyForm({
             </FieldRow>
             <FieldRow>
               <Field label="Phone number" htmlFor={`ref-phone-${i}`}>
-                <Input
+                <PhoneInput
                   id={`ref-phone-${i}`}
-                  type="tel"
-                  inputMode="tel"
-                  pattern="[0-9 +()\-]{10,18}"
+                  pattern={ANY_PHONE_PATTERN}
+                  title={ANY_PHONE_HINT}
+                  maxLength={20}
                   value={r.phone}
                   onChange={(e) => updateReference(i, { phone: e.target.value })}
                   required
@@ -579,7 +596,7 @@ export function ApplyForm({
               <DetailRow
                 key={r.key}
                 label={subjectName.get(r.subjectCode) ?? r.subjectCode}
-                value={`${gradesLabel(r.grades)} · ${r.languages.map((l) => mediaName.get(l) ?? l).join(", ")}`}
+                value={`${gradesLabel(r.grades)} · ${rowLanguages(r).map((l) => mediaName.get(l) ?? l).join(", ")}`}
               />
             ))}
         </Summary>

@@ -6,6 +6,7 @@ import { api } from "@skolopals/shared/api";
 import { createClient } from "@skolopals/shared/supabase/server";
 import { clientHomeFor } from "@skolopals/shared/auth";
 import type { AppRole } from "@skolopals/shared/database.types";
+import { isValidEmail, isValidName, normalisePhone } from "@skolopals/shared/validation";
 
 export type AuthState = { error?: string; message?: string; email?: string };
 
@@ -62,10 +63,13 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   const firstName = String(formData.get("first_name") ?? "").trim();
   const lastName = String(formData.get("last_name") ?? "").trim();
   const fullName = `${firstName} ${lastName}`.trim();
-  const phone = String(formData.get("phone") ?? "").trim();
+  const phone = normalisePhone(String(formData.get("phone") ?? ""));
 
-  if (!firstName || !lastName) return { error: "Tell us your first name and last name.", email };
-  if (!email) return { error: "Enter your email address.", email };
+  if (!isValidName(firstName) || !isValidName(lastName)) {
+    return { error: "Tell us your first name and last name, using letters only.", email };
+  }
+  if (!isValidEmail(email)) return { error: "Enter a valid email address, e.g. thandi@example.com.", email };
+  if (!phone) return { error: "Enter your mobile number, e.g. 072 123 4567.", email };
   if (password.length < 8) return { error: "Use at least 8 characters for your password.", email };
   if (password !== confirm) return { error: "Passwords don’t match.", email };
 

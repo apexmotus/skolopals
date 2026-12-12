@@ -69,13 +69,15 @@ export function LearnerLoginCard({ login, learnerSite }: { login: LearnerLogin; 
         <form action={action} className="flex flex-col gap-3">
           <input type="hidden" name="learner_id" value={login.learnerId} />
           <FieldRow>
-            <Field label={firstTime ? `Password for ${name}` : "New password"} htmlFor="learner_password" hint="At least 8 characters.">
+            <Field label={firstTime ? `Password for ${name}` : "New password"} htmlFor="learner_password">
               <Input id="learner_password" name="password" type="password" autoComplete="new-password" minLength={8} required />
             </Field>
             <Field label="Type it again" htmlFor="learner_password_confirm">
               <Input id="learner_password_confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
             </Field>
           </FieldRow>
+          {/* Under both fields rather than as one field's hint, which would push its input out of line. */}
+          <p className="-mt-1 text-[12px] text-muted">At least 8 characters.</p>
           {state.error ? <FormMessage>{state.error}</FormMessage> : null}
           {state.ok ? <FormMessage tone="success">{state.ok}</FormMessage> : null}
           <div className="flex flex-wrap gap-2">

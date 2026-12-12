@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, DetailRow, Field, FormMessage, Input } from "@skolopals/ui/ui";
+import { AmountInput, Button, DetailRow, Field, FormMessage, Input } from "@skolopals/ui/ui";
 import { Dialog } from "@skolopals/ui/dialog";
 import { Stepper } from "@skolopals/ui/stepper";
 import { money, shortDate } from "@skolopals/shared/format";
@@ -207,7 +207,7 @@ function PaymentDialog({ ctx, deadline, onClose }: { ctx: PaymentContext; deadli
                 <Input id="paid_on" type="date" value={paidOn} max={today()} onChange={(e) => setPaidOn(e.target.value)} />
               </Field>
               <Field label="Amount paid (R)" htmlFor="paid_amount" className="flex-1">
-                <Input id="paid_amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <AmountInput id="paid_amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </Field>
             </div>
             <Field label="Bank reference (optional)" htmlFor="payer_ref">

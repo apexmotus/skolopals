@@ -3,7 +3,7 @@ import { ButtonLink, Card, CardTitle, PageHeading } from "@skolopals/ui/ui";
 import { EnrolForm, type Quote } from "./enrol-form";
 import { getSession } from "@skolopals/shared/auth";
 import { api } from "@skolopals/shared/api";
-import { getGrades, getLanguages, getPackages, getSubjects, searchTutors } from "@/lib/queries";
+import { getGrades, getLanguages, getPackages, getSubjectOfferings, getSubjects, searchTutors } from "@/lib/queries";
 import { money } from "@skolopals/shared/format";
 
 export const metadata: Metadata = { title: "Enrol a learner" };
@@ -14,11 +14,12 @@ export default async function EnrolPage({ searchParams }: PageProps<"/enrol">) {
   const sp = await searchParams;
   const tutorSlug = Array.isArray(sp.tutor) ? sp.tutor[0] : sp.tutor;
 
-  const [session, packages, grades, subjects, languages, tutors, consentTypes] = await Promise.all([
+  const [session, packages, grades, subjects, offerings, languages, tutors, consentTypes] = await Promise.all([
     getSession(),
     getPackages(),
     getGrades(),
     getSubjects(),
+    getSubjectOfferings(),
     getLanguages(),
     searchTutors(),
     api.public.get<ConsentType[]>("/reference/consent-types", "reference"),
@@ -106,8 +107,9 @@ export default async function EnrolPage({ searchParams }: PageProps<"/enrol">) {
             subjectAllowance: p.subjectAllowance,
             amountCents: p.amountCents,
           }))}
-          grades={grades.map((g) => ({ code: g.code, name: g.name }))}
-          subjects={subjects.map((s) => ({ code: s.code, name: s.name }))}
+          grades={grades.map((g) => ({ code: g.code, name: g.name, phaseCode: g.phaseCode }))}
+          subjects={subjects.map((s) => ({ code: s.code, name: s.name, isLanguage: s.isLanguage }))}
+          offerings={offerings}
           languages={languages.map((l) => ({ code: l.code, name: l.name }))}
           media={languages.filter((l) => l.isInstructionMedium).map((l) => ({ code: l.code, name: l.name }))}
           tutors={tutors.map((t) => ({ id: t.id, fullName: t.fullName }))}

@@ -25,11 +25,13 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   if (!email) return { error: "Your Student ID looks like SK26-0042. Check it and try again.", identifier };
 
   // 5 tries per Student ID per 15 minutes, counted by the API before the password is checked.
+  // Any other failure lets the sign-in through: Supabase Auth still rate-limits password checks,
+  // and a counter that can't be reached shouldn't lock every learner out.
   try {
     await api.post("/learner-sign-in/attempts", { identifier });
   } catch (error) {
     if (error instanceof ApiError && error.status === 429) return { error: error.message, identifier };
-    throw error;
+    console.error("learner sign-in: attempt counter unavailable", error);
   }
 
   const supabase = await createClient();
@@ -42,7 +44,14 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
     };
   }
 
-  const me = await api.get<{ roles: string[] }>("/people/me");
+  let me: { roles: string[] };
+  try {
+    me = await api.get<{ roles: string[] }>("/people/me");
+  } catch (error) {
+    console.error("learner sign-in: /people/me failed", error);
+    await supabase.auth.signOut();
+    return { error: "We couldn’t sign you in just now. Please try again in a few minutes.", identifier };
+  }
   if (!me.roles.includes("learner")) {
     await supabase.auth.signOut();
     return { error: `This sign-in is for learners. Parents and tutors sign in at ${MAIN_SITE}.`, identifier };

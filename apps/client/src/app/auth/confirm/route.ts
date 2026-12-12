@@ -7,6 +7,9 @@ function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
 }
 
+/** Destinations that are useless without the session the link creates. */
+const SESSION_REQUIRED = new Set(["/reset-password", "/complete-registration"]);
+
 // Target of the Supabase confirmation / invite email link.
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -28,6 +31,16 @@ export async function GET(request: NextRequest) {
     : code
       ? await supabase.auth.exchangeCodeForSession(code)
       : { error: new Error("Missing token") };
+
+  // Supabase confirms a sign-up before it redirects here with a `code`. Exchanging the code needs
+  // the cookie set by the browser that signed up, so a link opened elsewhere (another browser, a
+  // mail app's in-app browser) fails the exchange although the address is already confirmed.
+  // Only reset and invite links need the session itself; an expired link arrives with no code.
+  if (error && code && !SESSION_REQUIRED.has(next ?? "")) {
+    const login = new URL("/login?confirm=verified", origin);
+    if (next) login.searchParams.set("next", next);
+    return NextResponse.redirect(login);
+  }
 
   return NextResponse.redirect(new URL(error ? "/login?confirm=failed" : (next ?? "/login"), origin));
 }

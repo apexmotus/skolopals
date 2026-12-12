@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { api, ApiError } from "@skolopals/shared/api";
 import { getSession } from "@skolopals/shared/auth";
+import { LEARNER_AGE, ageOn, isValidName, normalisePhone } from "@skolopals/shared/validation";
+import { instructionMedia } from "@skolopals/shared/media";
+import { getGrades, getLanguages, getSubjects } from "@skolopals/shared/reference";
 import { POLICY_VERSION } from "@/lib/consent";
 
 export type EnrolState = { error?: string; values?: Record<string, string> };
@@ -26,12 +29,10 @@ export async function submitEnrolment(_prev: EnrolState, formData: FormData): Pr
     school_name: text(formData, "school_name"),
     home_language_code: text(formData, "home_language_code"),
     relationship: text(formData, "relationship"),
-    ec_self: text(formData, "ec_self"),
     ec_first_name: text(formData, "ec_first_name"),
     ec_last_name: text(formData, "ec_last_name"),
     ec_relationship: text(formData, "ec_relationship"),
     ec_phone: text(formData, "ec_phone"),
-    col_self: text(formData, "col_self"),
     col_first_name: text(formData, "col_first_name"),
     col_last_name: text(formData, "col_last_name"),
     col_relationship: text(formData, "col_relationship"),
@@ -47,60 +48,65 @@ export async function submitEnrolment(_prev: EnrolState, formData: FormData): Pr
     report_term: text(formData, "report_term"),
   };
 
-  const ecSelf = values.ec_self === "on";
-  const colSelf = values.col_self === "on";
-  // The parent's own details come from their profile, never from the form.
+  // The parent's own details come from their profile, never from the form. Whoever enrols the
+  // child is always the first emergency contact and is always allowed to collect them.
   const selfName = session.profile.full_name;
-  const selfPhone = session.profile.phone || values.self_phone;
+  const selfPhone = normalisePhone(session.profile.phone || values.self_phone);
   const selfRelationship = values.relationship || "guardian";
 
   if (!values.package_code) return { error: "Choose a package.", values };
-  if (!values.first_name || !values.last_name) {
-    return { error: "Enter your child’s first name and last name.", values };
+  if (!isValidName(values.first_name) || !isValidName(values.last_name)) {
+    return { error: "Enter your child’s first name and last name, using letters only.", values };
   }
-  if (!values.date_of_birth) return { error: "Enter your child’s date of birth.", values };
+  const age = ageOn(values.date_of_birth);
+  if (age === null) return { error: "Enter your child’s date of birth.", values };
+  if (age < LEARNER_AGE.min || age > LEARNER_AGE.max) {
+    return { error: `Check your child’s date of birth: we teach learners aged ${LEARNER_AGE.min} to ${LEARNER_AGE.max}.`, values };
+  }
   if (!values.grade_code) return { error: "Choose your child’s grade.", values };
   // D3: a report card is required, no exceptions. The upload was checked by the API on confirm.
   if (!values.report_path) return { error: "Upload your child’s most recent school report.", values };
-  if ((ecSelf || colSelf) && !selfPhone) {
-    return { error: "Add your phone number so we can reach you.", values };
+  if (!selfPhone) {
+    return { error: "Add your phone number, e.g. 082 123 4567, so we can reach you.", values };
   }
-  if (!values.ec_first_name || !values.ec_last_name || !values.ec_phone) {
-    return {
-      error: ecSelf
-        ? "Add a second emergency contact’s first name, last name and phone number."
-        : "An emergency contact’s first name, last name and phone number are required.",
-      values,
-    };
+
+  // Optional people: once a name is given, the rest of their details are required.
+  const ecName = joinName(values.ec_first_name, values.ec_last_name);
+  const ecPhone = normalisePhone(values.ec_phone);
+  if (ecName) {
+    if (!isValidName(values.ec_first_name) || !isValidName(values.ec_last_name)) {
+      return { error: "Enter the second emergency contact’s first and last name, using letters only.", values };
+    }
+    if (!ecPhone) return { error: `Add a valid phone number for ${ecName}, e.g. 082 123 4567.`, values };
   }
   const colName = joinName(values.col_first_name, values.col_last_name);
-  if (colName && !values.col_phone) {
-    return { error: "Add a phone number for the person authorised to collect.", values };
-  }
-  // Staff check these digits at the door before handing a child to anyone but the parent.
-  if (colName && !/^[0-9]{4}$/.test(values.col_id4)) {
-    return { error: `Add the last four digits of ${colName}’s ID, so staff can check them at the door.`, values };
+  const colPhone = normalisePhone(values.col_phone);
+  if (colName) {
+    if (!isValidName(values.col_first_name) || !isValidName(values.col_last_name)) {
+      return { error: "Enter the first and last name of the person collecting, using letters only.", values };
+    }
+    if (!colPhone) return { error: `Add a valid phone number for ${colName}, e.g. 082 123 4567.`, values };
+    // Staff check these digits at the door before handing a child to anyone but the parent.
+    if (!/^[0-9]{4}$/.test(values.col_id4)) {
+      return { error: `Add the last four digits of ${colName}’s ID, so staff can check them at the door.`, values };
+    }
   }
 
   const emergency = [
-    ...(ecSelf ? [{ full_name: selfName, relationship: selfRelationship, phone: selfPhone }] : []),
-    {
-      full_name: joinName(values.ec_first_name, values.ec_last_name),
-      relationship: values.ec_relationship || "guardian",
-      phone: values.ec_phone,
-    },
+    { full_name: selfName, relationship: selfRelationship, phone: selfPhone },
+    ...(ecName && ecPhone
+      ? [{ full_name: ecName, relationship: values.ec_relationship || "family", phone: ecPhone }]
+      : []),
   ].map((c, i) => ({ ...c, priority: i + 1 }));
 
   const collectors = [
-    ...(colSelf
-      ? [{ full_name: selfName, relationship: selfRelationship, phone: selfPhone, id_number_last4: "" }]
-      : []),
-    ...(colName
+    { full_name: selfName, relationship: selfRelationship, phone: selfPhone, id_number_last4: "" },
+    ...(colName && colPhone
       ? [
           {
             full_name: colName,
             relationship: values.col_relationship || "family",
-            phone: values.col_phone,
+            phone: colPhone,
             id_number_last4: values.col_id4,
           },
         ]
@@ -116,6 +122,19 @@ export async function submitEnrolment(_prev: EnrolState, formData: FormData): Pr
       subject_code: code,
       preferred_language_code: text(formData, `medium_${code}`),
     }));
+
+  // The same CAPS rule the form applies: a tampered form can't ask for Accounting in Xitsonga.
+  const [allSubjects, grades, languages] = await Promise.all([getSubjects(), getGrades(), getLanguages()]);
+  const phaseCode = grades.find((g) => g.code === values.grade_code)?.phaseCode;
+  const media = languages.filter((l) => l.isInstructionMedium);
+  for (const chosen of subjects) {
+    const subject = allSubjects.find((s) => s.code === chosen.subject_code);
+    if (!subject) return { error: "One of the subjects isn’t one we teach. Choose again.", values };
+    const allowed = instructionMedia(subject, phaseCode ? [phaseCode] : [], media);
+    if (chosen.preferred_language_code && !allowed.some((l) => l.code === chosen.preferred_language_code)) {
+      return { error: `${subject.name} can’t be taught in that language at this grade. Choose again.`, values };
+    }
+  }
 
   // Required consents must each be ticked. Optional ones are recorded as
   // given or withheld — never assumed, and never bundled with the rest.

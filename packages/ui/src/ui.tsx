@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { buttonClass, cx, type ButtonVariant } from "./button-styles";
+import { buttonClass, cx, inputClass, type ButtonVariant } from "./button-styles";
 
 export { buttonClass, cx };
 
@@ -112,9 +112,6 @@ export function Badge({
 
 /* Forms -------------------------------------------------------------------- */
 
-// 16px below md: iOS Safari zooms the page on focus for anything smaller.
-const inputClass =
-  "h-[44px] w-full rounded-[6px] border border-white/20 bg-canvas px-3 text-[16px] text-ink placeholder:text-muted/70 hover:border-white/35 md:h-[42px] md:text-[13px]";
 
 export function Field({
   label,
@@ -152,6 +149,8 @@ export function FieldRow({ className, children }: { className?: string; children
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cx(inputClass, className)} {...props} />;
 }
+
+export { AmountInput, DigitsInput, NameInput, PhoneInput, WholeNumberInput } from "./inputs";
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cx(inputClass, "h-auto min-h-[42px] py-3", className)} {...props} />;
@@ -332,8 +331,10 @@ export function StatusState({
 }) {
   return (
     <div className={cx("flex min-h-[560px] flex-col items-center justify-center gap-4 text-center", className)}>
-      <img src="/icons/status-circle.svg" alt="" width={72} height={72} />
-      <img src={icon} alt="" width={32} height={32} />
+      <div className="relative grid size-[72px] place-items-center">
+        <img src="/icons/status-circle.svg" alt="" width={72} height={72} className="absolute inset-0" />
+        <img src={icon} alt="" width={32} height={32} className="relative" />
+      </div>
       <h1 className="text-[28px] text-ink">{title}</h1>
       <p className="max-w-[520px] text-[12px] leading-[1.5] text-muted">{description}</p>
       {children ? <div className="flex flex-wrap justify-center gap-[10px]">{children}</div> : null}

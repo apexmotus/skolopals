@@ -1,7 +1,22 @@
 "use client";
 
 import { useActionState, useRef, useState, type ReactNode } from "react";
-import { Button, Card, CardTitle, DetailRow, Field, FormMessage, Input, Select, cx } from "@skolopals/ui/ui";
+import {
+  Button,
+  Card,
+  CardTitle,
+  DetailRow,
+  DigitsInput,
+  Field,
+  FormMessage,
+  Input,
+  NameInput,
+  PhoneInput,
+  Select,
+  cx,
+} from "@skolopals/ui/ui";
+import { learnerBirthDateRange } from "@skolopals/shared/validation";
+import { instructionMedia } from "@skolopals/shared/media";
 import { Stepper } from "@skolopals/ui/stepper";
 import { money } from "@skolopals/shared/format";
 import { UploadField, type UploadedFile } from "@/components/uploads/upload-field";
@@ -35,6 +50,7 @@ export function EnrolForm({
   packages,
   grades,
   subjects,
+  offerings,
   languages,
   media,
   tutors,
@@ -45,10 +61,12 @@ export function EnrolForm({
   currentYear,
 }: {
   packages: Pkg[];
-  grades: Option[];
-  subjects: Option[];
+  grades: (Option & { phaseCode: string })[];
+  subjects: (Option & { isLanguage: boolean })[];
+  /** Which subjects the centre offers at which grade. */
+  offerings: { subjectCode: string; gradeCode: string }[];
   languages: Option[];
-  /** Languages the centre teaches in. `languages` is every official language, for home language. */
+  /** Languages the centre teaches in; `instructionMedia` narrows them per subject and grade. */
   media: Option[];
   tutors: { id: string; fullName: string }[];
   consentTypes: ConsentType[];
@@ -63,14 +81,28 @@ export function EnrolForm({
   const [packageCode, setPackageCode] = useState(packages[0]?.code ?? "");
   const [chosen, setChosen] = useState<string[]>([]);
   const [upgradedTo, setUpgradedTo] = useState<string | null>(null);
-  const [ecSelf, setEcSelf] = useState(state.values?.ec_self === "on");
-  const [colSelf, setColSelf] = useState(state.values?.col_self === "on");
+  // The parent is always the first emergency contact and may always collect; anyone else is optional.
+  const [ecExtra, setEcExtra] = useState(Boolean(state.values?.ec_first_name));
+  const [colExtra, setColExtra] = useState(Boolean(state.values?.col_first_name));
   const [reportCard, setReportCard] = useState<UploadedFile | null>(null);
   const [childName, setChildName] = useState("");
+  const [gradeCode, setGradeCode] = useState(state.values?.grade_code ?? "");
+  const [homeLanguage, setHomeLanguage] = useState(state.values?.home_language_code ?? "");
   const form = useRef<HTMLFormElement>(null);
   const v = state.values ?? {};
 
   const pkg = packages.find((p) => p.code === packageCode);
+  const phaseCode = grades.find((g) => g.code === gradeCode)?.phaseCode;
+  // Only what the centre teaches at the child's grade (Accounting from Grade 10, and so on).
+  const offered = gradeCode
+    ? subjects.filter((s) => offerings.some((o) => o.subjectCode === s.code && o.gradeCode === gradeCode))
+    : subjects;
+
+  const chooseGrade = (code: string) => {
+    setGradeCode(code);
+    // Drop picks the new grade doesn't offer.
+    setChosen((prev) => prev.filter((c) => offerings.some((o) => o.subjectCode === c && o.gradeCode === code)));
+  };
   const allowance = pkg?.subjectAllowance ?? null;
   const quote = quotes[packageCode];
 
@@ -183,10 +215,17 @@ export function EnrolForm({
           <CardTitle>About your child</CardTitle>
           <NameFields prefix="" values={v} required />
           <Field label="Date of birth" htmlFor="date_of_birth">
-            <Input id="date_of_birth" name="date_of_birth" type="date" defaultValue={v.date_of_birth} required />
+            <Input
+              id="date_of_birth"
+              name="date_of_birth"
+              type="date"
+              {...learnerBirthDateRange()}
+              defaultValue={v.date_of_birth}
+              required
+            />
           </Field>
           <Field label={`Grade in ${currentYear}`} htmlFor="grade_code">
-            <Select id="grade_code" name="grade_code" defaultValue={v.grade_code ?? ""} required>
+            <Select id="grade_code" name="grade_code" value={gradeCode} onChange={(e) => chooseGrade(e.target.value)} required>
               <option value="">Select a grade</option>
               {grades.map((g) => (
                 <option key={g.code} value={g.code}>
@@ -196,10 +235,15 @@ export function EnrolForm({
             </Select>
           </Field>
           <Field label="School they attend" htmlFor="school_name">
-            <Input id="school_name" name="school_name" defaultValue={v.school_name} />
+            <Input id="school_name" name="school_name" maxLength={120} defaultValue={v.school_name} />
           </Field>
           <Field label="Home language" htmlFor="home_language_code">
-            <Select id="home_language_code" name="home_language_code" defaultValue={v.home_language_code ?? ""}>
+            <Select
+              id="home_language_code"
+              name="home_language_code"
+              value={homeLanguage}
+              onChange={(e) => setHomeLanguage(e.target.value)}
+            >
               <option value="">Prefer not to say</option>
               {languages.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -269,8 +313,8 @@ export function EnrolForm({
             {allowance
               ? `${pkg?.name} covers ${allowance} subject${allowance === 1 ? "" : "s"}. Choose more and we will move you to a package that covers them.`
               : `${pkg?.name ?? "This package"} covers all subjects.`}{" "}
-            You can choose the language each subject is taught in. Mathematics in English and Physical Sciences in
-            Afrikaans is a normal combination.
+            Each subject is taught in a language CAPS allows for it: a language subject in that language, Grade R to
+            3 subjects in any official language, and from Grade 4 other subjects in English or Afrikaans.
           </p>
           {upgradedTo ? (
             <FormMessage tone="success">
@@ -278,22 +322,36 @@ export function EnrolForm({
             </FormMessage>
           ) : null}
           <div className="flex flex-col gap-2">
-            {subjects.map((s) => {
+            {offered.map((s) => {
               const picked = chosen.includes(s.code);
+              const allowed = instructionMedia(s, phaseCode ? [phaseCode] : [], media);
+              const preferred = allowed.find((l) => l.code === homeLanguage) ?? allowed.find((l) => l.code === "english") ?? allowed[0];
               return (
                 <div key={s.code} className="flex flex-wrap items-center gap-3">
                   <label className="flex min-w-[220px] flex-1 items-center gap-2 text-[13px] text-ink">
                     <input type="checkbox" name="subject" value={s.code} checked={picked} onChange={() => toggle(s.code)} />
                     <span>{s.name}</span>
                   </label>
-                  {picked ? (
-                    <Select name={`medium_${s.code}`} defaultValue="english" className="max-w-[200px]">
-                      {media.map((l) => (
+                  {picked && allowed.length > 1 ? (
+                    <Select
+                      // Re-mount when the grade changes, so the default follows the new options.
+                      key={`${s.code}-${phaseCode}`}
+                      name={`medium_${s.code}`}
+                      defaultValue={preferred?.code}
+                      aria-label={`Language ${s.name} is taught in`}
+                      className="max-w-[220px]"
+                    >
+                      {allowed.map((l) => (
                         <option key={l.code} value={l.code}>
                           Taught in {l.name}
                         </option>
                       ))}
                     </Select>
+                  ) : picked && preferred ? (
+                    <>
+                      <input type="hidden" name={`medium_${s.code}`} value={preferred.code} />
+                      <span className="text-[12px] text-muted">Taught in {preferred.name}</span>
+                    </>
                   ) : null}
                 </div>
               );
@@ -323,61 +381,48 @@ export function EnrolForm({
         <Card>
           <CardTitle>Keeping your child safe</CardTitle>
           <p className="text-[12px] text-muted">
-            We need someone we can reach in an emergency. You can also name people allowed to collect your child.
+            As the parent or guardian enrolling {childName || "your child"}, you are the first person we call in an
+            emergency, and you may collect them. You can add other people too.
           </p>
-
-          <p className="pt-2 text-[12px] font-bold text-ink">Emergency contact</p>
-          <SelfToggle
-            name="ec_self"
-            checked={ecSelf}
-            onChange={setEcSelf}
-            label="I am the emergency contact"
-            me={me}
-            phoneName="self_phone"
-            phoneValue={v.self_phone}
-          />
-          {ecSelf ? (
-            <p className="text-[12px] text-muted">Please add a second person we can call if we cannot reach you.</p>
-          ) : null}
-          <ContactFields
-            prefix="ec_"
-            values={v}
-            required
-            heading={ecSelf ? "Second emergency contact" : undefined}
-            relationshipPlaceholder="Aunt, grandparent…"
-          />
-
-          <p className="pt-4 text-[12px] font-bold text-ink">Authorised to collect (optional)</p>
-          <SelfToggle
-            name="col_self"
-            checked={colSelf}
-            onChange={setColSelf}
-            label="I am authorised to collect my child"
-            me={me}
-            // One phone field serves both toggles; only render it once.
-            phoneName={ecSelf ? undefined : "self_phone"}
-            phoneValue={v.self_phone}
-          />
-          <ContactFields
-            prefix="col_"
-            values={v}
-            heading={colSelf ? "Another person authorised to collect (optional)" : undefined}
-          >
-            <Field label="Last 4 digits of their ID" htmlFor="col_id_number_last4">
-              <Input
-                id="col_id_number_last4"
-                name="col_id_number_last4"
-                inputMode="numeric"
-                pattern="[0-9]{4}"
-                maxLength={4}
-                placeholder="4821"
-                defaultValue={v.col_id4}
-              />
-            </Field>
+          <div className="flex flex-col gap-2 rounded-[8px] border border-line p-3">
+            <p className="text-[13px] font-bold text-ink">{me.fullName}</p>
             <p className="text-[12px] text-muted">
-              Four digits only — enough to check at the door, not enough to be worth stealing.
+              Emergency contact · Authorised to collect{me.phone ? ` · ${me.phone}` : ""}
             </p>
-          </ContactFields>
+            {!me.phone ? (
+              <Field label="Your phone number" htmlFor="self_phone">
+                <PhoneInput id="self_phone" name="self_phone" defaultValue={v.self_phone} required />
+              </Field>
+            ) : null}
+          </div>
+
+          <OptionalPerson
+            open={ecExtra}
+            onToggle={setEcExtra}
+            addLabel="Add a second emergency contact"
+            heading="Second emergency contact"
+            description="Someone we can call if we can’t reach you."
+          >
+            <ContactFields prefix="ec_" values={v} relationshipPlaceholder="Aunt, grandparent…" />
+          </OptionalPerson>
+
+          <OptionalPerson
+            open={colExtra}
+            onToggle={setColExtra}
+            addLabel="Add someone else who may collect your child"
+            heading="Also authorised to collect"
+            description="Staff check these details at the door before handing your child to anyone but you."
+          >
+            <ContactFields prefix="col_" values={v} relationshipPlaceholder="Uncle, family friend…">
+              <Field
+                label="Last 4 digits of their ID number"
+                htmlFor="col_id_number_last4"
+                hint="Enough to check at the door, not enough to be worth stealing."
+              >
+                <DigitsInput id="col_id_number_last4" name="col_id_number_last4" placeholder="4821" defaultValue={v.col_id4} required />
+              </Field>
+            </ContactFields>
+          </OptionalPerson>
         </Card>
 
         <Card>
@@ -476,16 +521,18 @@ function NameFields({
   return (
     <div className="flex flex-col gap-4 sm:flex-row">
       <Field label="First name" htmlFor={`${prefix}first_name`} className="flex-1">
-        <Input
+        <NameInput
           id={`${prefix}first_name`}
+          autoComplete={prefix ? "off" : "given-name"}
           name={`${prefix}first_name`}
           defaultValue={values[`${prefix}first_name`]}
           required={required}
         />
       </Field>
       <Field label="Last name" htmlFor={`${prefix}last_name`} className="flex-1">
-        <Input
+        <NameInput
           id={`${prefix}last_name`}
+          autoComplete={prefix ? "off" : "family-name"}
           name={`${prefix}last_name`}
           defaultValue={values[`${prefix}last_name`]}
           required={required}
@@ -498,78 +545,69 @@ function NameFields({
 function ContactFields({
   prefix,
   values,
-  required,
-  heading,
   relationshipPlaceholder,
   children,
 }: {
   prefix: string;
   values: Record<string, string>;
-  required?: boolean;
-  heading?: string;
   relationshipPlaceholder?: string;
   children?: ReactNode;
 }) {
   return (
     <>
-      {heading ? <p className="pt-2 text-[12px] font-semibold text-ink">{heading}</p> : null}
-      <NameFields prefix={prefix} values={values} required={required} />
+      <NameFields prefix={prefix} values={values} required />
       <Field label="Relationship to your child" htmlFor={`${prefix}relationship`}>
         <Input
           id={`${prefix}relationship`}
           name={`${prefix}relationship`}
+          maxLength={40}
           placeholder={relationshipPlaceholder}
           defaultValue={values[`${prefix}relationship`]}
         />
       </Field>
       <Field label="Phone" htmlFor={`${prefix}phone`}>
-        <Input
-          id={`${prefix}phone`}
-          name={`${prefix}phone`}
-          type="tel"
-          defaultValue={values[`${prefix}phone`]}
-          required={required}
-        />
+        <PhoneInput id={`${prefix}phone`} name={`${prefix}phone`} defaultValue={values[`${prefix}phone`]} required />
       </Field>
       {children}
     </>
   );
 }
 
-function SelfToggle({
-  name,
-  checked,
-  onChange,
-  label,
-  me,
-  phoneName,
-  phoneValue,
+/** An extra person the parent may add. Closed, its fields aren't rendered, so nothing is sent or required. */
+function OptionalPerson({
+  open,
+  onToggle,
+  addLabel,
+  heading,
+  description,
+  children,
 }: {
-  name: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-  me: { fullName: string; phone: string };
-  phoneName?: string;
-  phoneValue?: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  addLabel: string;
+  heading: string;
+  description: string;
+  children: ReactNode;
 }) {
+  if (!open) {
+    return (
+      <Button type="button" variant="secondary" className="w-fit" onClick={() => onToggle(true)}>
+        + {addLabel}
+      </Button>
+    );
+  }
   return (
-    <div className="flex flex-col gap-2 rounded-[8px] border border-line p-3">
-      <label className="flex items-center gap-2 text-[13px] text-ink">
-        <input type="checkbox" name={name} checked={checked} onChange={(e) => onChange(e.target.checked)} />
-        {label}
-      </label>
-      {checked ? (
-        <p className="text-[12px] text-muted">
-          {me.fullName}
-          {me.phone ? ` · ${me.phone}` : ""}
-        </p>
-      ) : null}
-      {checked && !me.phone && phoneName ? (
-        <Field label="Your phone number" htmlFor={phoneName}>
-          <Input id={phoneName} name={phoneName} type="tel" defaultValue={phoneValue} required />
-        </Field>
-      ) : null}
+    <div className="flex flex-col gap-3 rounded-[8px] border border-line p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-[13px] font-bold text-ink">{heading}</p>
+          <p className="text-[12px] text-muted">{description}</p>
+        </div>
+        <Button type="button" variant="secondary" onClick={() => onToggle(false)}>
+          Remove
+        </Button>
+      </div>
+      {children}
     </div>
   );
 }

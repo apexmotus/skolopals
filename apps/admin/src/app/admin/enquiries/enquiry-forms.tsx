@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Card, CardTitle, Field, FormMessage, Input, Select, Textarea } from "@skolopals/ui/ui";
+import { Button, Card, CardTitle, Field, FormMessage, Input, NameInput, PhoneInput, Select, Textarea } from "@skolopals/ui/ui";
 import { ENQUIRY_SOURCE_LABEL } from "@skolopals/shared/format";
 import { convertEnquiry, logEnquiry, setEnquiryStatus, type EnquiryState } from "./actions";
+import { ANY_PHONE_HINT, ANY_PHONE_PATTERN } from "@skolopals/shared/validation";
 
 function Result({ state }: { state: EnquiryState }) {
   if (state.error) return <FormMessage>{state.error}</FormMessage>;
@@ -26,13 +27,13 @@ export function LogEnquiryForm() {
       <form action={action} className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 md:flex-row">
           <Field label="Name" htmlFor="full_name">
-            <Input id="full_name" name="full_name" required />
+            <NameInput id="full_name" name="full_name" required />
           </Field>
           <Field label="Phone" htmlFor="phone">
-            <Input id="phone" name="phone" type="tel" />
+            <PhoneInput id="phone" name="phone" pattern={ANY_PHONE_PATTERN} title={ANY_PHONE_HINT} maxLength={20} />
           </Field>
           <Field label="Email (optional)" htmlFor="email">
-            <Input id="email" name="email" type="email" />
+            <Input id="email" name="email" type="email" maxLength={254} />
           </Field>
         </div>
         <div className="flex flex-col gap-3 md:flex-row">

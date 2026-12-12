@@ -114,8 +114,8 @@ export default async function AdminTutorPage({ params, searchParams }: PageProps
         )}
         <CompetencyForm
           tutorId={tutor.id}
-          subjects={subjects.map((s) => ({ code: s.code, name: s.name }))}
-          grades={grades.map((g) => ({ code: g.code, name: g.name }))}
+          subjects={subjects.map((s) => ({ code: s.code, name: s.name, isLanguage: s.isLanguage }))}
+          grades={grades.map((g) => ({ code: g.code, name: g.name, phaseCode: g.phaseCode }))}
           languages={languages.filter((l) => l.isInstructionMedium).map((l) => ({ code: l.code, name: l.name }))}
         />
       </Card>
