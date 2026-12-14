@@ -3,9 +3,9 @@
 import { redirect } from "next/navigation";
 import { api, ApiError } from "@skolopals/shared/api";
 import { createClient } from "@skolopals/shared/supabase/server";
-import { signInEmailFor } from "@skolopals/shared/student-id";
+import { normaliseStudentId, signInEmailFor } from "@skolopals/shared/student-id";
 
-export type AuthState = { error?: string; identifier?: string };
+export type AuthState = { error?: string; message?: string; identifier?: string };
 
 function safeNext(next: FormDataEntryValue | null) {
   const value = typeof next === "string" ? next : "";
@@ -58,6 +58,28 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   }
 
   redirect(safeNext(formData.get("next")) ?? "/learner");
+}
+
+/**
+ * "Forgot password?": a learner's login address is never mailed, so the API tells their parents
+ * (in-app and by email) to set a new one. The same answer for any Student ID.
+ */
+export async function requestPasswordHelp(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const identifier = String(formData.get("identifier") ?? "").trim();
+  const studentId = normaliseStudentId(identifier);
+  if (!studentId) return { error: "Your Student ID looks like SK26-0042. Check it and try again.", identifier };
+
+  try {
+    await api.post("/learner-sign-in/password-help", { identifier: studentId });
+  } catch (error) {
+    console.error("learner password help failed", error);
+    return { error: "We couldn’t send that just now. Please try again in a few minutes, or ask your parent.", identifier };
+  }
+  return {
+    message:
+      "We’ve let your parent know. They can set a new password from their Skolopals account, then tell you what it is.",
+    identifier: studentId,
+  };
 }
 
 export async function signOut() {

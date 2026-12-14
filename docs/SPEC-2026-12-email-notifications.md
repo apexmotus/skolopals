@@ -1,6 +1,8 @@
 # Email notifications — Spec
 
-**Status:** Agreed, not built · **Date:** 2026-12-03
+**Status:** Partly built · **Date:** 2026-12-03
+
+> **Built 2026-12-14** (migration `20261214000001_email_outbox`, `api/src/modules/email/`): phase A plumbing (outbox, enqueue, pg_net ping, pg_cron sweep, dispatcher with log/send modes, caps, retries, Resend client), and the emails **P2** `enrolment_accepted`, **P6** `invoice_issued`, **A1** `admin_new_tutor_application`, plus `learner_password_help` (apps/learner "Forgot password?", not in the original catalogue). Queued by triggers, not call sites. **Not yet:** invoice PDFs (P2/P6 link to `/parent/account/{invoice}` instead), the other templates, `email_suppressions` and the Resend webhook, the admin email log page, information requests. Buttons link to `/parent/account`, not `/parent/billing` (no such route).
 
 The system emails parents, tutors and administrators when something important happens: a step in a child's enrolment, a decision or request on a tutor's application, a new application for the admins to review, and every invoice issued. Email is a second channel next to the existing in-app notifications (`private.notify` → portal "Updates" card), not a replacement.
 

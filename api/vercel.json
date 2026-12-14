@@ -3,6 +3,7 @@
   "regions": ["lhr1"],
   "crons": [
     { "path": "/api/v1/internal/jobs/enrolment-offers", "schedule": "0 6 * * *" },
-    { "path": "/api/v1/internal/jobs/staging-cleanup", "schedule": "30 1 * * *" }
+    { "path": "/api/v1/internal/jobs/staging-cleanup", "schedule": "30 1 * * *" },
+    { "path": "/api/v1/internal/jobs/email-dispatch", "schedule": "0 5 * * *" }
   ]
 }

@@ -68,6 +68,24 @@ export const envSchema = z.object({
 
   // Caching is enabled per 01-app-definition.md §1.2; required.
   REDIS_URL: z.string().min(1),
+
+  // Email (docs/SPEC-2026-12-email-notifications.md §7.4). `log` renders and
+  // records every email in public.email_outbox but never calls Resend; it is
+  // the default, so an environment that forgot to set this fails safe. Only
+  // production sets `send`, and then RESEND_API_KEY is required (below).
+  EMAIL_MODE: z.enum(['log', 'send']).default('log'),
+  RESEND_API_KEY: z.string().startsWith('re_').optional(),
+  EMAIL_FROM: z.string().min(3).default('Skolopals <notifications@skolopalsedu.co.za>'),
+  EMAIL_REPLY_TO: z.email().default('info@skolopalsedu.co.za'),
+  // Resend free plan: 100/day, 3,000/month. Emails past a cap wait in the queue
+  // for the next UTC day/month instead of failing. 0 = no cap.
+  EMAIL_DAILY_CAP: z.coerce.number().int().nonnegative().default(95),
+  EMAIL_MONTHLY_CAP: z.coerce.number().int().nonnegative().default(2900),
+  // Pause between sends, under Resend's 2-requests-per-second limit.
+  EMAIL_SEND_INTERVAL_MS: z.coerce.number().int().nonnegative().default(600),
+}).refine((env) => env.EMAIL_MODE !== 'send' || Boolean(env.RESEND_API_KEY), {
+  path: ['RESEND_API_KEY'],
+  message: 'required when EMAIL_MODE=send',
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

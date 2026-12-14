@@ -1,9 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Every route on apps/learner except /login requires a signed-in user. The learner role is checked
+// Every route on apps/learner except sign-in and /forgot-password requires a signed-in user. The learner role is checked
 // in the /learner layout and the join page.
-const PUBLIC_PATHS = ["/login"];
+const PUBLIC_PATHS = ["/login", "/forgot-password"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

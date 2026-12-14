@@ -4,6 +4,7 @@ import { Public } from '../../common/decorators/public.decorator.js';
 import { STORAGE_BUCKETS } from '../../common/file-storage/file-storage.constants.js';
 import { FileStorageService } from '../../common/file-storage/file-storage.service.js';
 import { CronSecretGuard } from '../../common/guards/cron-secret.guard.js';
+import { type DispatchResult, EmailDispatchService } from '../email/email-dispatch.service.js';
 import { type OfferRunResult, JobsRepository } from './jobs.repository.js';
 
 const STAGING_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -22,6 +23,7 @@ export class JobsController {
   constructor(
     private readonly repo: JobsRepository,
     private readonly storage: FileStorageService,
+    private readonly email: EmailDispatchService,
   ) {}
 
   @Get('enrolment-offers')
@@ -41,6 +43,16 @@ export class JobsController {
     const alerted = await this.repo.alertLatePickups();
     if (alerted > 0) this.logger.log(`late pickups: ${alerted} alerted`);
     return { alerted };
+  }
+
+  /**
+   * Renders and sends (or, with EMAIL_MODE=log, only records) queued emails. The database pings
+   * this through pg_net when a commit queues email, and its 2-minute pg_cron sweep retries;
+   * Vercel Cron runs it daily as a backstop (db/migrations/20261214000001_email_outbox.sql).
+   */
+  @Get('email-dispatch')
+  emailDispatch(): Promise<DispatchResult> {
+    return this.email.dispatch();
   }
 
   /**

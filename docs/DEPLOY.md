@@ -85,8 +85,11 @@ The learner portal is its own app, like admin. Every `deploy.yml` step for it is
 
 The tutor portal is its own app, like the learner portal. Every `deploy.yml` step for it is skipped
 until `VERCEL_PROJECT_ID_TUTOR` is set, so it can be merged before the project exists. Tutors sign in
-there with their email; invitations and password resets are still emailed from, and finished on, the
-main site, which then sends tutors on (sessions don't cross sites, so they sign in once more).
+there with their email. Password resets start and finish on the tutor app itself (`/forgot-password`
+→ emailed link → `/auth/confirm` → `/reset-password`), so each Supabase project's redirect URLs must
+include the tutor app's origin (`https://tutors.skolopalsedu.co.za/**`, `https://tutors-uat…/**`).
+Invitations are still emailed from, and finished on, the main site, which then sends tutors on
+(sessions don't cross sites, so they sign in once more).
 
 1. **Vercel:** create project `skolopals-tutor` in team ApexDev (`apex-dev-3eb17e33`), framework Next.js, root
    directory `apps/tutor`, region `lhr1` (from its `vercel.json`). In **Settings → Git**, leave it
@@ -132,6 +135,53 @@ These are applied with `vercel deploy --env` (runtime) and, for the web apps' bu
 job also sets `API_URL` (uat api), `NEXT_PUBLIC_SITE_URL`, and the api's `ADMIN_SITE_URL` and
 `CLIENT_SITE_URL` to the uat hostnames, so auth emails and invite links land on UAT. Nothing about
 UAT is stored on the Vercel projects.
+
+## Email (once per environment)
+
+Two separate things send email. Both use Resend on the verified domain `skolopalsedu.co.za`.
+
+**1. Supabase Auth emails** (sign-up confirmation, password reset, invitations). Supabase's built-in
+mailer only delivers to members of the Supabase organisation and allows a few emails an hour, so
+real users get nothing until custom SMTP is on. In **each** Supabase project (prod/dev and UAT):
+Authentication → Emails → SMTP Settings → *Enable custom SMTP*:
+
+| Field | Value |
+| --- | --- |
+| Host / port | `smtp.resend.com` / `465` |
+| Username | `resend` |
+| Password | a Resend API key (sending access, domain `skolopalsedu.co.za`) |
+| Sender | `notifications@skolopalsedu.co.za`, name `Skolopals` |
+
+Then Authentication → Rate Limits → raise *emails sent per hour* (30 by default with custom SMTP).
+UAT needs this too: its testers need real invitation and reset emails.
+
+**2. Notification emails** (application accepted, invoice issued, new tutor application, learner
+password help; `docs/SPEC-2026-12-email-notifications.md`). The database queues them in
+`public.email_outbox`; the API's `/api/v1/internal/jobs/email-dispatch` renders and sends them.
+
+- API env vars (production Vercel project `skolopals-api`): `EMAIL_MODE=send`, `RESEND_API_KEY`
+  (a sending-only key restricted to `skolopalsedu.co.za`). Optional: `EMAIL_FROM`, `EMAIL_REPLY_TO`,
+  `EMAIL_DAILY_CAP` (95), `EMAIL_MONTHLY_CAP` (2900), `EMAIL_SEND_INTERVAL_MS` (600). Unset
+  `EMAIL_MODE` means `log`: emails are rendered into the outbox but never sent. UAT and dev stay on
+  `log`. With `EMAIL_MODE=send` and no key, the API refuses to boot.
+- `CRON_SECRET` must be set on the API (the dispatcher refuses calls without it), and
+  `CLIENT_SITE_URL` / `ADMIN_SITE_URL` must be the real origins: they build every email button.
+- The instant ping and the 2-minute retry sweep run inside the database (`pg_net`, `pg_cron`, both
+  set up by migration `20261214000001_email_outbox`). Give each database its own API URL and secret
+  in Vault (SQL editor, once; never in a migration):
+
+  ```sql
+  select vault.create_secret('https://<api-host>/api/v1/internal/jobs/email-dispatch', 'email_dispatch_url');
+  select vault.create_secret('<the same value as the API''s CRON_SECRET>', 'cron_secret');
+  ```
+
+  Without them, emails still queue and go out on the daily Vercel Cron backstop (05:00 UTC), not
+  within seconds.
+- Check: `select status, count(*) from public.email_outbox group by 1;` and, to run the dispatcher by
+  hand, `curl -H "Authorization: Bearer $CRON_SECRET" https://<api-host>/api/v1/internal/jobs/email-dispatch`.
+
+Before going live: a DMARC record at GoDaddy (`_dmarc TXT "v=DMARC1; p=none; rua=mailto:info@skolopalsedu.co.za"`),
+a monitored `info@skolopalsedu.co.za` mailbox (every reply goes there), and Resend's DPA accepted.
 
 ## Environment values — where they live
 

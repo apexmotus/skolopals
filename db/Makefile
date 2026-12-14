@@ -17,7 +17,7 @@ export DATABASE_URL
 
 PSQL := psql "$(DATABASE_URL)" -v ON_ERROR_STOP=1
 
-.PHONY: help db-create db-drop bootstrap migrate seed reset verify test test-rls test-rules test-billing test-enrolment test-assessment test-month-close test-aptitude test-applications test-tutor-applications test-student-ids deploy-check psql types supabase-start check-pg
+.PHONY: help db-create db-drop bootstrap migrate seed reset verify test test-rls test-rules test-billing test-enrolment test-assessment test-month-close test-aptitude test-applications test-tutor-applications test-student-ids test-email-outbox deploy-check psql types supabase-start check-pg
 
 help:
 	@echo "Skolopals database — $(DATABASE_URL)"
@@ -92,13 +92,16 @@ test-tutor-applications: check-pg
 test-student-ids: check-pg
 	@./scripts/test-student-ids.sh
 
+test-email-outbox: check-pg
+	@./scripts/test-email-outbox.sh
+
 test-assessment: check-pg
 	@./scripts/test-assessment.sh
 
 test-month-close: check-pg
 	@./scripts/test-month-close.sh
 
-test: verify test-rls test-rules test-billing test-enrolment test-assessment test-month-close test-aptitude test-applications test-tutor-applications test-student-ids
+test: verify test-rls test-rules test-billing test-enrolment test-assessment test-month-close test-aptitude test-applications test-tutor-applications test-student-ids test-email-outbox
 	@echo
 	@echo "All suites passed."
 

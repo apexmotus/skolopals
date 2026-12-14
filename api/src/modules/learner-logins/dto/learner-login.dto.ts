@@ -26,3 +26,11 @@ export class SignInAttemptDto {
   @MaxLength(255)
   identifier!: string;
 }
+
+export class PasswordHelpDto {
+  @ApiProperty({ description: 'The Student ID typed on the learner "Forgot password?" form.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  identifier!: string;
+}

@@ -1,12 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button, Field, FormMessage, Input, PageHeading } from "@skolopals/ui/ui";
 import { login, type AuthState } from "../actions";
 
-const MAIN_SITE = process.env.NEXT_PUBLIC_CLIENT_SITE_URL ?? "";
-
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, notice }: { next: string; notice?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(login, {});
 
   return (
@@ -19,10 +18,10 @@ export function LoginForm({ next }: { next: string }) {
       <Field label="Password" htmlFor="password">
         <Input id="password" name="password" type="password" autoComplete="current-password" placeholder="••••••••" required />
       </Field>
-      {/* Resets and invitations are emailed from the main site and finish there. */}
-      <a href={`${MAIN_SITE}/forgot-password`} className="-mt-2 w-fit text-[12px] text-accent underline-offset-2 hover:underline">
+      <Link href="/forgot-password" className="-mt-2 w-fit text-[12px] text-accent underline-offset-2 hover:underline">
         Forgot password?
-      </a>
+      </Link>
+      {notice && !state.error ? <FormMessage>{notice}</FormMessage> : null}
       {state.error ? <FormMessage>{state.error}</FormMessage> : null}
       <Button type="submit" className="w-fit" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}

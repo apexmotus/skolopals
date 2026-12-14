@@ -25,4 +25,15 @@ export class LearnerLoginsRepository {
     if (!row) throw new Error('private.learner_login unexpectedly returned no row');
     return row.learner_login;
   }
+
+  /**
+   * Tells the learner's parents they asked for a new password (in-app and by email), at most once
+   * a day. Runs as anon; says nothing about whether the Student ID exists
+   * (db/migrations/20261214000001_email_outbox.sql).
+   */
+  async requestPasswordHelp(studentNumber: string): Promise<void> {
+    await this.sp.executeNonQuery('private.request_learner_password_help', [
+      p.text('p_student_number', studentNumber),
+    ]);
+  }
 }

@@ -29,7 +29,8 @@
     "verify:phase3e": "tsx scripts/phase3e-smoke.ts",
     "verify:finance": "tsx scripts/finance-smoke.ts",
     "verify:aptitude": "tsx scripts/aptitude-smoke.ts",
-    "verify:applications": "tsx scripts/applications-smoke.ts"
+    "verify:applications": "tsx scripts/applications-smoke.ts",
+    "verify:email": "tsx scripts/email-smoke.ts"
   },
   "dependencies": {
     "@fastify/compress": "^9.3.0",

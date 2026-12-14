@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPi
 import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
-import { LearnerLoginDto, SetLearnerPasswordDto, SignInAttemptDto } from './dto/learner-login.dto.js';
+import { LearnerLoginDto, PasswordHelpDto, SetLearnerPasswordDto, SignInAttemptDto } from './dto/learner-login.dto.js';
 import { LearnerLoginsManager } from './learner-logins.manager.js';
 
 @ApiTags('learner-logins')
@@ -48,5 +48,16 @@ export class LearnerLoginsController {
   @ApiNoContentResponse()
   async recordSignInAttempt(@Body() dto: SignInAttemptDto): Promise<void> {
     await this.manager.recordSignInAttempt(dto.identifier);
+  }
+
+  @Post('learner-sign-in/password-help')
+  @Public()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "A learner forgot their password: tell their parents, in-app and by email (apps/learner). Same answer for any ID",
+  })
+  @ApiNoContentResponse()
+  async requestPasswordHelp(@Body() dto: PasswordHelpDto): Promise<void> {
+    await this.manager.requestPasswordHelp(dto.identifier);
   }
 }

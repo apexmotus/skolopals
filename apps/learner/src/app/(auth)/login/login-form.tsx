@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button, Field, FormMessage, Input, PageHeading } from "@skolopals/ui/ui";
 import { login, type AuthState } from "../actions";
@@ -30,9 +31,9 @@ export function LoginForm({ next }: { next: string }) {
       <Button type="submit" className="w-fit" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>
-      <p className="text-[12px] leading-[1.6] text-muted">
-        Forgotten your password? Ask your parent: they can set a new one from their Skolopals account.
-      </p>
+      <Link href="/forgot-password" className="w-fit text-[12px] text-accent underline-offset-2 hover:underline">
+        Forgot password?
+      </Link>
     </form>
   );
 }

@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Every route on apps/tutor except /login requires a signed-in user. The tutor role is checked in
-// the /tutor layout.
-const PUBLIC_PATHS = ["/login"];
+// Every route on apps/tutor except sign-in and password reset requires a signed-in user. The
+// tutor role is checked in the /tutor layout. /reset-password stays public so an expired link
+// shows its own message instead of bouncing to sign-in.
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password", "/auth/confirm"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

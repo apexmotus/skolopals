@@ -74,6 +74,15 @@ export class LearnerLoginsManager {
       );
     }
   }
+
+  /**
+   * A learner's login address is never mailed, so "Forgot password?" on apps/learner asks their
+   * parents to set a new one. Anything that isn't a Student ID is ignored without saying so.
+   */
+  async requestPasswordHelp(identifier: string): Promise<void> {
+    const studentNumber = normaliseStudentId(identifier);
+    if (studentNumber) await this.repo.requestPasswordHelp(studentNumber);
+  }
 }
 
 function firstName(fullName: string): string {
