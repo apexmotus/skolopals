@@ -229,6 +229,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
           REDIS_URL: ${{ secrets.REDIS_URL }}
+          CRON_SECRET: ${{ secrets.UAT_CRON_SECRET }}
         run: |
           rm -rf .vercel api/.vercel
           vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
@@ -237,6 +238,11 @@ jobs:
           # would fail the api's env validation, so pass it only when set.
           jwt=()
           if [ -n "$SUPABASE_JWT_SECRET" ]; then jwt=(--env SUPABASE_JWT_SECRET="$SUPABASE_JWT_SECRET"); fi
+          # CRON_SECRET must match cron_secret in UAT's Vault, or the email dispatcher
+          # refuses the database's pings (docs/DEPLOY.md, Email).
+          cron=()
+          if [ -n "$CRON_SECRET" ]; then cron=(--env CRON_SECRET="$CRON_SECRET")
+          else echo "::warning::UAT_CRON_SECRET is not set on the uat GitHub Environment; UAT emails will stay queued."; fi
           url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}" \
             --env CORS_ORIGINS="${{ vars.CORS_ORIGINS }}" \
             --env DATABASE_URL="$DATABASE_URL" \
@@ -245,7 +251,8 @@ jobs:
             --env REDIS_URL="$REDIS_URL" \
             --env ADMIN_SITE_URL="$UAT_ADMIN_ORIGIN" \
             --env CLIENT_SITE_URL="$UAT_WEB_ORIGIN" \
-            "${jwt[@]}")
+            --env EMAIL_MODE=log \
+            "${jwt[@]}" "${cron[@]}")
           vercel alias set "$url" skolopals-api-uat.vercel.app \
             --scope="$VERCEL_ORG_ID" --token="${{ secrets.VERCEL_TOKEN }}"
           # Until skolopalsedu.co.za is in this team and the DNS record exists, warn rather than fail.

@@ -414,7 +414,12 @@ begin
     raise notice 'pg_cron is not available here; no email sweep.';
     return;
   end if;
-  create extension if not exists pg_cron with schema pg_catalog;
+  -- Only when missing: on Supabase, CREATE EXTENSION fires its pg_cron setup hook
+  -- even for an installed extension, and that fails on the grants
+  -- 20261125000011 made ("dependent privileges exist").
+  if not exists (select 1 from pg_extension where extname = 'pg_cron') then
+    create extension pg_cron with schema pg_catalog;
+  end if;
   perform cron.schedule(
     'skolopals-email-sweep',
     '*/2 * * * *',
