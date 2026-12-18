@@ -591,7 +591,8 @@ function OptionalPerson({
 }) {
   if (!open) {
     return (
-      <Button type="button" variant="secondary" className="w-fit" onClick={() => onToggle(true)}>
+      // Long labels wrap on phones instead of running past the card (buttons are nowrap).
+      <Button type="button" variant="secondary" className="w-fit max-w-full whitespace-normal! text-left leading-snug!" onClick={() => onToggle(true)}>
         + {addLabel}
       </Button>
     );

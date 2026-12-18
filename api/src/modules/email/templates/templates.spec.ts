@@ -59,6 +59,34 @@ describe('email templates', () => {
     expect(e.html).toContain('https://admin.skolopalsedu.co.za/admin/tutor-applications/app-1');
   });
 
+  it('enrolment_received: sends the parent to the aptitude test while it is outstanding', () => {
+    const e = tpl('enrolment_received')({ enrolmentId: 'enr-1', learnerFirstName: 'Thabo', stage: 'assessment' }, ctx);
+    expect(e.subject).toBe("We've received Thabo's application");
+    expect(e.text).toContain('Thabo does a short aptitude test');
+    expect(e.html).toContain('https://www.skolopalsedu.co.za/enrol/enr-1/assessment');
+  });
+
+  it('enrolment_received: says the application is with the centre once it is in review', () => {
+    const e = tpl('enrolment_received')({ enrolmentId: 'enr-1', learnerFirstName: 'Thabo', stage: 'review' }, ctx);
+    expect(e.text).toContain('with the centre for review');
+    expect(e.html).toContain('/parent#application-enr-1');
+  });
+
+  it('aptitude_retake: asks the parent to have the learner take the test again', () => {
+    const e = tpl('aptitude_retake')({ enrolmentId: 'enr-1', learnerFirstName: 'Thabo' }, ctx);
+    expect(e.subject).toBe('Please have Thabo take the aptitude test again');
+    expect(e.html).toContain('https://www.skolopalsedu.co.za/enrol/enr-1/assessment');
+  });
+
+  it('admin_learner_application_ready: subject names the learner and grade, links to the enrolment', () => {
+    const e = tpl('admin_learner_application_ready')(
+      { enrolmentId: 'enr-1', learnerName: 'Thabo Dlamini', grade: 'Grade 10', package: 'Standard' },
+      ctx,
+    );
+    expect(e.subject).toBe('Application ready for review: Thabo Dlamini, Grade 10');
+    expect(e.html).toContain('https://admin.skolopalsedu.co.za/admin/enrolments/enr-1');
+  });
+
   it('learner_password_help: links to the learner page where the parent sets the password', () => {
     const e = tpl('learner_password_help')({ learnerId: 'l-1', learnerFirstName: 'Thabo', studentNumber: 'SK26-0042' }, ctx);
     expect(e.subject).toBe('Thabo needs a new password');

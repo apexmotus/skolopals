@@ -55,6 +55,17 @@ html {
   accent-color: var(--color-sun); /* checkboxes and radios */
 }
 
+/* iOS Safari gives date inputs a native minimum width that ignores w-full, so they
+   overflow narrow cards. Dropping the native appearance keeps the picker. */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 body {
   background: var(--color-plum-950);
   color: var(--color-muted);
